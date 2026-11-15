@@ -1,3 +1,8 @@
+---
+name: qrono
+description: Use when installing Qrono or writing JavaScript date/time code with Qrono's UTC-first, local-time, date-only, and DST-disambiguation APIs.
+---
+
 # Qrono
 
 Use this skill when a user asks for help installing, choosing, or writing code with Qrono.

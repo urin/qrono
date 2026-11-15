@@ -1,0 +1,9 @@
+{
+  "serverInfo": {
+    "name": "qrono-docs",
+    "version": "1.0.0"
+  },
+  "description": "Qrono does not currently operate an MCP server. Use the public documentation, llms.txt, API catalog, and agent skills index for agent discovery.",
+  "capabilities": {},
+  "transports": []
+}

@@ -1,0 +1,3 @@
+{
+  "comment": "Qrono documentation does not currently require Web Bot Auth request signing. This public documentation site allows unsigned reads of its docs, llms.txt, API catalog, and agent skill metadata."
+}

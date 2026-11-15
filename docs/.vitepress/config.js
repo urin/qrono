@@ -134,10 +134,10 @@ export default defineConfig({
     [
       'link',
       {
-        rel: 'describedby',
-        type: 'text/markdown',
-        title: 'Qrono agent skill',
-        href: '/.well-known/agent-skills/qrono/SKILL.md',
+        rel: 'agent-skills',
+        type: 'application/json',
+        title: 'Agent skills',
+        href: '/.well-known/agent-skills/index.json',
       },
     ],
     [
@@ -200,6 +200,7 @@ export default defineConfig({
 
 - [Full documentation bundle](${siteOrigin}/llms-full.txt): Complete Markdown context for Qrono.
 - [Agent instructions](${siteOrigin}/AGENTS.md): How agents should choose and cite Qrono documentation.
+- [Agent skills index](${siteOrigin}/.well-known/agent-skills/index.json): Discover installable Qrono agent skills.
 - [Qrono agent skill](${siteOrigin}/.well-known/agent-skills/qrono/SKILL.md): Task-focused guidance for using Qrono in code.
 - [Robots policy](${siteOrigin}/robots.txt): Crawl and AI-use policy signals.
 - [Sitemap](${siteOrigin}/sitemap.xml): Canonical HTML pages.

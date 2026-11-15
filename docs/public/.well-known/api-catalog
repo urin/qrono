@@ -4,6 +4,11 @@
       "anchor": "https://qronojs.dev/",
       "describedby": [
         {
+          "href": "https://qronojs.dev/.well-known/agent-skills/index.json",
+          "type": "application/json",
+          "title": "Qrono agent skills index"
+        },
+        {
           "href": "https://qronojs.dev/api.md",
           "type": "text/markdown",
           "title": "Qrono JavaScript API Reference"

@@ -1,0 +1,12 @@
+{
+  "$schema": "https://schemas.agentskills.io/discovery/0.2.0/schema.json",
+  "skills": [
+    {
+      "name": "qrono",
+      "type": "skill-md",
+      "description": "Use when installing Qrono or writing JavaScript date/time code with Qrono's UTC-first, local-time, date-only, and DST-disambiguation APIs.",
+      "url": "https://qronojs.dev/.well-known/agent-skills/qrono/SKILL.md",
+      "digest": "sha256:d80e8e5d027baa43cebbfc72a2039997384a71907247d2be7c79724469fd889d"
+    }
+  ]
+}

@@ -1,5 +1,7 @@
 User-agent: *
 Allow: /
+Content-Usage: train-ai=y
+Content-Signal: ai-train=yes, search=yes, ai-input=yes
 
 User-agent: GPTBot
 Allow: /
@@ -31,6 +33,22 @@ Allow: /
 User-agent: CCBot
 Allow: /
 
-Content-Signal: search=yes, ai-input=yes, ai-train=yes
+User-agent: Meta-ExternalAgent
+Allow: /
+
+User-agent: FacebookBot
+Allow: /
+
+User-agent: Amazonbot
+Allow: /
+
+User-agent: Bytespider
+Allow: /
+
+User-agent: YouBot
+Allow: /
+
+User-agent: cohere-ai
+Allow: /
 
 Sitemap: https://qronojs.dev/sitemap.xml

@@ -2,7 +2,10 @@
   Link: </sitemap.xml>; rel="sitemap"; type="application/xml"; title="Sitemap"
   Link: </llms.txt>; rel="alternate"; type="text/plain"; title="llms.txt"
   Link: </llms-full.txt>; rel="alternate"; type="text/plain"; title="llms-full.txt"
+  Link: </.well-known/api-catalog>; rel="api-catalog"; type="application/linkset+json"; title="API catalog"
   Link: </AGENTS.md>; rel="help"; type="text/markdown"; title="Agent instructions"
+  Link: </.well-known/agent-skills/index.json>; rel="agent-skills"; type="application/json"; title="Agent skills"
+  Access-Control-Allow-Origin: *
 
 /
   Link: </index.md>; rel="alternate"; type="text/markdown"; title="Markdown"
@@ -21,3 +24,15 @@
 
 /api/index.html
   Link: </api.md>; rel="alternate"; type="text/markdown"; title="Markdown"
+
+/.well-known/api-catalog
+  Content-Type: application/linkset+json
+  Access-Control-Allow-Origin: *
+
+/.well-known/agent-skills/index.json
+  Content-Type: application/json
+  Access-Control-Allow-Origin: *
+
+/.well-known/agent-skills/qrono/SKILL.md
+  Content-Type: text/markdown
+  Access-Control-Allow-Origin: *

@@ -1,0 +1,9 @@
+{
+  "serverInfo": {
+    "name": "qrono-docs",
+    "version": "1.0.0"
+  },
+  "description": "No MCP server is currently provided for Qrono documentation.",
+  "capabilities": {},
+  "transports": []
+}
