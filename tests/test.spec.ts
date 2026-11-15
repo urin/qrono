@@ -210,6 +210,15 @@ test('Calculation and comparison', () => {
   expect(qrono(2021, 12, 31).minus({ month: 1 }).toString()).toBe(
     '2021-11-30T00:00:00.000Z'
   )
+  expect(qrono(2024, 12, 31).plus({ month: 18 }).toString()).toBe(
+    '2026-06-30T00:00:00.000Z'
+  )
+  expect(qrono(2024, 3, 31).minus({ month: 13 }).toString()).toBe(
+    '2023-02-28T00:00:00.000Z'
+  )
+  expect(qrono.date(2024, 12, 31).minus({ month: 18 }).toString()).toBe(
+    '2023-06-30'
+  )
   expect(qrono().isSame(qrono())).toBe(true)
   expect(qrono().isSame(new Date())).toBe(true)
   expect(qrono().isSame(Date.now())).toBe(true)

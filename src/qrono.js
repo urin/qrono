@@ -595,7 +595,11 @@ function plus(sign, ...args) {
     endOfMonth[`set${utc}FullYear`](year, month, 0)
     const lastDay = endOfMonth[`get${utc}Date`]()
     if (lastDay < this.day()) {
-      date[`set${utc}FullYear`](year, endOfMonth[`get${utc}Month`](), lastDay)
+      date[`set${utc}FullYear`](
+        endOfMonth[`get${utc}FullYear`](),
+        endOfMonth[`get${utc}Month`](),
+        lastDay
+      )
     } else {
       date[`set${utc}FullYear`](year, month - 1)
     }
