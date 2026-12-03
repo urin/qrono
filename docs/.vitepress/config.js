@@ -12,6 +12,7 @@ const llmsSidebar = [
       { text: 'Introduction', link: '/introduction' },
       { text: 'Comparison', link: '/comparison' },
       { text: 'API Reference', link: '/api/' },
+      { text: 'Projects', link: '/projects' },
     ],
   },
 ]
@@ -22,6 +23,7 @@ const markdownFiles = new Map(
     ['/introduction.md', '../introduction.md'],
     ['/comparison.md', '../comparison.md'],
     ['/api.md', '../api/index.md'],
+    ['/projects.md', '../projects.md'],
   ].map(([route, file]) => [route, new URL(file, import.meta.url)]),
 )
 
@@ -35,6 +37,8 @@ const pageMarkdownFiles = new Map(
     ['/comparison.html', '../comparison.md'],
     ['/api/', '../api/index.md'],
     ['/api/index.html', '../api/index.md'],
+    ['/projects', '../projects.md'],
+    ['/projects.html', '../projects.md'],
   ].map(([route, file]) => [route, new URL(file, import.meta.url)]),
 )
 
@@ -221,6 +225,7 @@ export default defineConfig({
       { text: 'Introduction', link: '/introduction' },
       { text: 'Comparison', link: '/comparison' },
       { text: 'API Reference', link: '/api/' },
+      { text: 'Projects', link: '/projects' },
     ],
 
     sidebar: [
