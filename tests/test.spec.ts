@@ -252,6 +252,34 @@ test('Calculation and comparison', () => {
   expect(minusByArray.toString()).toBe('2024-01-01T06:00:00.000Z')
 })
 
+test('Qrono — plus/minus with numbers', () => {
+  const time = qrono('2024-01-15T12:00:00.000Z')
+
+  // milliseconds
+  expect(time.plus(15 * 60 * 1000).toString()).toBe('2024-01-15T12:15:00.000Z')
+  expect(time.minus(15 * 60 * 1000).toString()).toBe('2024-01-15T11:45:00.000Z')
+
+  // omitted fields count as 0
+  expect(time.plus(1, 2).toString()).toBe('2025-03-15T12:00:00.000Z')
+  expect(time.minus([1, 2]).toString()).toBe('2022-11-15T12:00:00.000Z')
+})
+
+test('QronoDate — plus/minus with numbers', () => {
+  const date = qrono.date('2024-01-15')
+
+  // days
+  expect(date.plus(2).toString()).toBe('2024-01-17')
+  expect(date.minus(2).toString()).toBe('2024-01-13')
+
+  // year, month and day
+  expect(date.plus(1, 2, 3).toString()).toBe('2025-03-18')
+  expect(date.minus([1, 2, 3]).toString()).toBe('2022-11-12')
+
+  // omitted fields count as 0
+  expect(date.plus(1, 2).toString()).toBe('2025-03-15')
+  expect(date.minus([1, 2]).toString()).toBe('2022-11-15')
+})
+
 // ---------------------------------------------------------------------------
 // Daylight saving time (localtime mode)
 // ---------------------------------------------------------------------------
