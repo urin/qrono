@@ -473,7 +473,7 @@ Qrono.prototype.minus = function(...args) {
 function plus(sign, ...args) {
 	const arg0 = args[0];
 	const arg1 = args[1];
-	if (Number.isFinite(arg0) && !Number.isFinite(arg1)) return this.clone(this.valueOf() + arg0);
+	if (Number.isFinite(arg0) && !Number.isFinite(arg1)) return this.clone(this.valueOf() + sign * arg0);
 	let timeFields = null;
 	if (isObject(arg0)) {
 		if (!hasDatetimeField(arg0)) throw RangeError("Missing time field (year, minute, day, hour, minute, second or millisecond)");
@@ -504,7 +504,7 @@ function plus(sign, ...args) {
 		if (lastDay < this.day()) date[`set${utc}FullYear`](endOfMonth[`get${utc}FullYear`](), endOfMonth[`get${utc}Month`](), lastDay);
 		else date[`set${utc}FullYear`](year, month - 1);
 	}
-	if (has(timeFields, "day")) date[`set${utc}Date`](date[`get${utc}Date`]() + sign * timeFields.day);
+	if (has(timeFields, "day")) date[`set${utc}Date`](date[`get${utc}Date`]() + sign * (timeFields.day ?? 0));
 	for (const [key, nativeKey] of [
 		["hour", "Hours"],
 		["minute", "Minutes"],
@@ -622,15 +622,15 @@ function plusDate(sign, ...args) {
 		if (args.length > 3) throw RangeError("Too many arguments");
 		timeFields = {
 			year: sign * arg0,
-			month: sign * arg1,
-			day: sign * arg2
+			month: sign * (arg1 ?? 0),
+			day: sign * (args[2] ?? 0)
 		};
 	} else if (Array.isArray(arg0)) {
 		if (arg0.length > 3) throw RangeError("Too many elements");
 		timeFields = {
-			year: sign * arg0[0],
-			month: sign * arg0[1],
-			day: sign * arg0[2]
+			year: sign * (arg0[0] ?? 0),
+			month: sign * (arg0[1] ?? 0),
+			day: sign * (arg0[2] ?? 0)
 		};
 	} else throw TypeError();
 	return datetime.plus(timeFields).toDate();
