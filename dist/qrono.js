@@ -214,7 +214,7 @@ function parse(str) {
 		hour: +values[4] || 0,
 		minute: +values[5] || 0,
 		second: +values[6] || 0,
-		millisecond: +values[7]?.padStart(3, "0") || 0
+		millisecond: +values[7]?.padEnd(3, "0") || 0
 	});
 	else this.set({
 		year,
