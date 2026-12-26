@@ -134,6 +134,21 @@ test('Accessor', () => {
   ).toBe(true)
 })
 
+test('Parse fractional seconds shorter than three digits', () => {
+  // Fractions are decimal digits of a second: '.5' is 500 ms, not 5 ms.
+  expect(qrono('2021-09-30 12:34:56.5').millisecond()).toBe(500)
+  expect(qrono('2021-09-30 12:34:56.05').millisecond()).toBe(50)
+  expect(qrono('2021-09-30 12:34:56.50').millisecond()).toBe(500)
+  expect(qrono('2021-09-30T12:34:56.5').millisecond()).toBe(500)
+  expect(
+    qrono({ localtime: true }, '2021-09-30 12:34:56.5').millisecond()
+  ).toBe(500)
+  // Same result as with an explicit offset, which Date parses natively.
+  expect(qrono('2021-09-30T12:34:56.5').valueOf()).toBe(
+    qrono('2021-09-30T12:34:56.5Z').valueOf()
+  )
+})
+
 // ---------------------------------------------------------------------------
 // Getter (UTC)
 // ---------------------------------------------------------------------------
