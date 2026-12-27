@@ -51,8 +51,8 @@ declare function qrono(date?: qrono.TimeFields): qrono.Qrono
  * qrono(2022, 12, 31, 15, 23, 11, 321)
  */
 declare function qrono(
-  year?: number,
-  month?: number,
+  year: number,
+  month: number,
   day?: number,
   hour?: number,
   minute?: number,
@@ -68,7 +68,7 @@ declare function qrono(
  * @example
  * qrono({ localtime: true }, '2021-08-31 12:34').toString() === '2021-08-31T12:34.000-04:00'
  */
-declare function qrono(context?: qrono.Context, date?: Date): qrono.Qrono
+declare function qrono(context: qrono.Context, date?: Date): qrono.Qrono
 
 /**
  * Creates a new Qrono instance with a specific context.
@@ -76,7 +76,7 @@ declare function qrono(context?: qrono.Context, date?: Date): qrono.Qrono
  * @param date - A millisecond timestamp (Unix epoch ms).
  * @returns A new Qrono instance.
  */
-declare function qrono(context?: qrono.Context, date?: number): qrono.Qrono
+declare function qrono(context: qrono.Context, date?: number): qrono.Qrono
 
 /**
  * Creates a new Qrono instance with a specific context.
@@ -84,7 +84,7 @@ declare function qrono(context?: qrono.Context, date?: number): qrono.Qrono
  * @param date - A date-time string.
  * @returns A new Qrono instance.
  */
-declare function qrono(context?: qrono.Context, date?: string): qrono.Qrono
+declare function qrono(context: qrono.Context, date?: string): qrono.Qrono
 
 /**
  * Creates a new Qrono instance with a specific context.
@@ -92,7 +92,7 @@ declare function qrono(context?: qrono.Context, date?: string): qrono.Qrono
  * @param date - Another Qrono instance to clone.
  * @returns A new Qrono instance.
  */
-declare function qrono(context?: qrono.Context, date?: qrono.Qrono): qrono.Qrono
+declare function qrono(context: qrono.Context, date?: qrono.Qrono): qrono.Qrono
 
 /**
  * Creates a new Qrono instance with a specific context.
@@ -101,7 +101,7 @@ declare function qrono(context?: qrono.Context, date?: qrono.Qrono): qrono.Qrono
  * @returns A new Qrono instance.
  */
 declare function qrono(
-  context?: qrono.Context,
+  context: qrono.Context,
   date?: qrono.TimeTuple
 ): qrono.Qrono
 
@@ -112,7 +112,7 @@ declare function qrono(
  * @returns A new Qrono instance.
  */
 declare function qrono(
-  context?: qrono.Context,
+  context: qrono.Context,
   date?: qrono.TimeFields
 ): qrono.Qrono
 
@@ -122,9 +122,9 @@ declare function qrono(
  * @returns A new Qrono instance.
  */
 declare function qrono(
-  context?: qrono.Context,
-  year?: number,
-  month?: number,
+  context: qrono.Context,
+  year: number,
+  month: number,
   day?: number,
   hour?: number,
   minute?: number,
@@ -144,13 +144,13 @@ declare namespace qrono {
     | [number, number, number, number, number, number]
     | [number, number, number, number, number, number, number]
 
-  export const monday: number
-  export const tuesday: number
-  export const wednesday: number
-  export const thursday: number
-  export const friday: number
-  export const saturday: number
-  export const sunday: number
+  export const monday: 1
+  export const tuesday: 2
+  export const wednesday: 3
+  export const thursday: 4
+  export const friday: 5
+  export const saturday: 6
+  export const sunday: 7
 
   /**
    * Creates a new QronoDate instance.
@@ -163,7 +163,7 @@ declare namespace qrono {
 
   /**
    * Creates a new QronoDate instance.
-   * @param date - A millisecond timestamp (Unix epoch ms).
+   * @param date - A day count since the Unix epoch. A single number is days, not a year; use two or more numbers for year, month and day.
    * @returns A new QronoDate instance.
    */
   export function date(date?: number): QronoDate
@@ -203,12 +203,12 @@ declare namespace qrono {
    * @param day
    * @returns A new QronoDate instance.
    */
-  export function date(year?: number, month?: number, day?: number): QronoDate
+  export function date(year: number, month: number, day?: number): QronoDate
 
   /**
    * Returns the current global context.
    */
-  export function context(): Context
+  export function context(): ResolvedContext
 
   /**
    * Sets the context.
@@ -229,27 +229,32 @@ declare namespace qrono {
   export type Disambiguation = 'compatible' | 'earlier' | 'later' | 'reject'
 
   export type Context = {
-    localtime?: boolean
-    disambiguation?: Disambiguation
+    localtime?: boolean | undefined
+    disambiguation?: Disambiguation | undefined
+  }
+
+  export type ResolvedContext = {
+    localtime: boolean
+    disambiguation: Disambiguation
   }
 
   export type TimeFields = {
-    year?: number
-    month?: number
-    day?: number
-    hour?: number
-    minute?: number
-    second?: number
-    millisecond?: number
+    year?: number | undefined
+    month?: number | undefined
+    day?: number | undefined
+    hour?: number | undefined
+    minute?: number | undefined
+    second?: number | undefined
+    millisecond?: number | undefined
   }
 
   export type DateFields = {
-    year?: number
-    month?: number
-    day?: number
+    year?: number | undefined
+    month?: number | undefined
+    day?: number | undefined
   }
 
-  type Comparable = Qrono | number | Date
+  type Comparable = Qrono | QronoDate | number | Date
 
   export class Qrono {
     /**
@@ -262,10 +267,34 @@ declare namespace qrono {
      */
     valueOf(): number
 
+    [Symbol.toPrimitive](hint: 'number' | 'default'): number
+    [Symbol.toPrimitive](hint: 'string'): string
+
+    /**
+     * Returns a copy, optionally applying constructor arguments
+     * (context, time fields, string, timestamp, or year/month/... fields)
+     * on top of this instance.
+     */
+    clone(): Qrono
+    clone(context: Context): Qrono
+    clone(fields: TimeFields): Qrono
+    clone(date: Date | string): Qrono
+    clone(milliseconds: number): Qrono
+    clone(
+      year: number,
+      month: number,
+      day?: number,
+      hour?: number,
+      minute?: number,
+      second?: number,
+      millisecond?: number
+    ): Qrono
+    clone(fields: TimeTuple): Qrono
+
     /**
      * Returns the context of the Qrono instance.
      */
-    context(): Context
+    context(): ResolvedContext
 
     /**
      * Sets the context of the Qrono instance.
@@ -307,12 +336,14 @@ declare namespace qrono {
     /**
      * Returns the array representation of the Qrono instance.
      */
-    toArray(): number[]
+    toArray(): [number, number, number, number, number, number, number]
 
     /**
      * Returns the QronoDate instance of the Qrono instance.
      */
     toDate(): QronoDate
+    toDate(context: Context): QronoDate
+    toDate(fields: TimeFields): QronoDate
 
     /**
      * Returns the year of the Qrono instance.
@@ -401,7 +432,7 @@ declare namespace qrono {
     /**
      * Returns the day of the week of the Qrono instance.
      */
-    dayOfWeek(): number
+    dayOfWeek(): 1 | 2 | 3 | 4 | 5 | 6 | 7
 
     /**
      * Returns the day of the year of the Qrono instance.
@@ -533,19 +564,34 @@ declare namespace qrono {
 
     /**
      * Adds a duration to the Qrono instance.
-     * @param args - The duration to add.
+     * @param value - A millisecond offset to add. A single numeric argument is
+     * always milliseconds, not years.
      * @returns A new Qrono instance with the added duration.
      * @example
      * qrono().plus(3600 * 1000)
      */
-    plus(...args: TimeTuple): Qrono
+    plus(milliseconds: number): Qrono
 
     /**
      * Adds a duration to the Qrono instance.
-     * @param value - A millisecond offset to add.
+     * @param year - Years to add.
+     * @param month - Months to add.
+     * @param day - Days to add.
+     * @param hour - Hours to add.
+     * @param minute - Minutes to add.
+     * @param second - Seconds to add.
+     * @param millisecond - Milliseconds to add.
      * @returns A new Qrono instance with the added duration.
      */
-    plus(value: number): Qrono
+    plus(
+      year: number,
+      month: number,
+      day?: number,
+      hour?: number,
+      minute?: number,
+      second?: number,
+      millisecond?: number
+    ): Qrono
 
     /**
      * Adds a duration to the Qrono instance.
@@ -556,35 +602,56 @@ declare namespace qrono {
 
     /**
      * Adds a duration to the Qrono instance.
-     * @param value - An array of time fields to add.
+     * @param value - An array of time fields to add:
+     * `[year, month, day, hour, minute, second, millisecond]`.
+     * Unlike a single numeric argument, `plus([1])` adds one year.
      * @returns A new Qrono instance with the added duration.
      */
     plus(value: TimeTuple): Qrono
 
     /**
-     * Subtracts a duration from the Qrono instance.
-     * @param args - The duration to subtract.
+     * Subtracts a duration to the Qrono instance.
+     * @param value - A millisecond offset to subtract. A single numeric argument is
+     * always milliseconds, not years.
      * @returns A new Qrono instance with the subtracted duration.
+     * @example
+     * qrono().minus(3600 * 1000)
      */
-    minus(...args: TimeTuple): Qrono
+    minus(milliseconds: number): Qrono
 
     /**
-     * Subtracts a duration from the Qrono instance.
-     * @param value - A millisecond offset to subtract.
+     * Subtracts a duration to the Qrono instance.
+     * @param year - Years to subtract.
+     * @param month - Months to subtract.
+     * @param day - Days to subtract.
+     * @param hour - Hours to subtract.
+     * @param minute - Minutes to subtract.
+     * @param second - Seconds to subtract.
+     * @param millisecond - Milliseconds to subtract.
      * @returns A new Qrono instance with the subtracted duration.
      */
-    minus(value: number): Qrono
+    minus(
+      year: number,
+      month: number,
+      day?: number,
+      hour?: number,
+      minute?: number,
+      second?: number,
+      millisecond?: number
+    ): Qrono
 
     /**
-     * Subtracts a duration from the Qrono instance.
+     * Subtracts a duration to the Qrono instance.
      * @param value - An object of time fields to subtract.
      * @returns A new Qrono instance with the subtracted duration.
      */
     minus(value: TimeFields): Qrono
 
     /**
-     * Subtracts a duration from the Qrono instance.
-     * @param value - An array of time fields to subtract.
+     * Subtracts a duration to the Qrono instance.
+     * @param value - An array of time fields to subtract:
+     * `[year, month, day, hour, minute, second, millisecond]`.
+     * Unlike a single numeric argument, `minus([1])` adds one year.
      * @returns A new Qrono instance with the subtracted duration.
      */
     minus(value: TimeTuple): Qrono
@@ -600,6 +667,21 @@ declare namespace qrono {
      * Returns the numeric value of the QronoDate instance.
      */
     valueOf(): number
+
+    [Symbol.toPrimitive](hint: 'number' | 'default'): number
+    [Symbol.toPrimitive](hint: 'string'): string
+
+    /**
+     * Returns a copy, optionally applying constructor arguments
+     * (date fields, string, day count, or year/month/day fields)
+     * on top of this instance.
+     */
+    clone(): QronoDate
+    clone(fields: DateFields): QronoDate
+    clone(date: Date | string): QronoDate
+    clone(days: number): QronoDate
+    clone(year: number, month: number, day?: number): QronoDate
+    clone(fields: DateTuple): QronoDate
 
     /**
      * Returns whether the QronoDate instance is valid.
@@ -618,7 +700,7 @@ declare namespace qrono {
     /**
      * Returns the array representation of the QronoDate instance.
      */
-    toArray(): number[]
+    toArray(): [number, number, number]
 
     /**
      * Returns the Qrono instance of the QronoDate instance.
@@ -664,7 +746,7 @@ declare namespace qrono {
     /**
      * Returns the day of the week of the QronoDate instance.
      */
-    dayOfWeek(): number
+    dayOfWeek(): 1 | 2 | 3 | 4 | 5 | 6 | 7
 
     /**
      * Returns the day of the year of the QronoDate instance.
@@ -781,17 +863,20 @@ declare namespace qrono {
 
     /**
      * Adds a duration to the QronoDate instance.
-     * @param args - The duration to add.
+     * @param days - A day count to add. A single numeric argument is always
+     * days, not years.
      * @returns A new QronoDate instance with the added duration.
      */
-    plus(...args: DateTuple): QronoDate
+    plus(days: number): QronoDate
 
     /**
      * Adds a duration to the QronoDate instance.
-     * @param value - A day count to add.
+     * @param year - Years to add.
+     * @param month - Months to add.
+     * @param day - Days to add.
      * @returns A new QronoDate instance with the added duration.
      */
-    plus(value: number): QronoDate
+    plus(year: number, month: number, day?: number): QronoDate
 
     /**
      * Adds a duration to the QronoDate instance.
@@ -802,35 +887,40 @@ declare namespace qrono {
 
     /**
      * Adds a duration to the QronoDate instance.
-     * @param value - An array of date fields to add.
+     * @param value - An array of date fields to add: `[year, month, day]`.
+     * Unlike a single numeric argument, `plus([1])` adds one year.
      * @returns A new QronoDate instance with the added duration.
      */
     plus(value: DateTuple): QronoDate
 
     /**
-     * Subtracts a duration from the QronoDate instance.
-     * @param args - The duration to subtract.
+     * Subtracts a duration to the QronoDate instance.
+     * @param days - A day count to subtract. A single numeric argument is always
+     * days, not years.
      * @returns A new QronoDate instance with the subtracted duration.
      */
-    minus(...args: DateTuple): QronoDate
+    minus(days: number): QronoDate
 
     /**
-     * Subtracts a duration from the QronoDate instance.
-     * @param value - A day count to subtract.
+     * Subtracts a duration to the QronoDate instance.
+     * @param year - Years to subtract.
+     * @param month - Months to subtract.
+     * @param day - Days to subtract.
      * @returns A new QronoDate instance with the subtracted duration.
      */
-    minus(value: number): QronoDate
+    minus(year: number, month: number, day?: number): QronoDate
 
     /**
-     * Subtracts a duration from the QronoDate instance.
+     * Subtracts a duration to the QronoDate instance.
      * @param value - An object of date fields to subtract.
      * @returns A new QronoDate instance with the subtracted duration.
      */
     minus(value: DateFields): QronoDate
 
     /**
-     * Subtracts a duration from the QronoDate instance.
-     * @param value - An array of date fields to subtract.
+     * Subtracts a duration to the QronoDate instance.
+     * @param value - An array of date fields to subtract: `[year, month, day]`.
+     * Unlike a single numeric argument, `minus([1])` adds one year.
      * @returns A new QronoDate instance with the subtracted duration.
      */
     minus(value: DateTuple): QronoDate
