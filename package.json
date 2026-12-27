@@ -20,16 +20,24 @@
   "files": [
     "dist",
     "src",
-    "types"
+    "types",
+    "!src/qrono.d.ts"
   ],
   "module": "dist/qrono.js",
   "main": "dist/qrono.cjs",
   "exports": {
     ".": {
-      "import": "./dist/qrono.js",
-      "require": "./dist/qrono.cjs",
+      "import": {
+        "types": "./types/qrono.d.ts",
+        "default": "./dist/qrono.js"
+      },
+      "require": {
+        "types": "./types/qrono.d.cts",
+        "default": "./dist/qrono.cjs"
+      },
       "default": "./dist/qrono.js"
-    }
+    },
+    "./package.json": "./package.json"
   },
   "unpkg": "dist/qrono.min.js",
   "jsdeliver": "dist/qrono.min.js",
@@ -41,13 +49,14 @@
     "check": "biome check ./src ./tests ./scripts",
     "check:fix": "biome check ./src ./tests ./scripts --write",
     "build": "vite build --config vite.lib.config.js && vite build --config vite.iife.config.js",
-    "postbuild": "node scripts/make-badges.js",
+    "postbuild": "node scripts/make-badges.js && node scripts/copy-types.js",
     "test": "vitest run",
     "test:watch": "vitest",
     "test:ui": "vitest --ui",
     "docs:dev": "vitepress dev docs",
     "docs:build": "vitepress build docs",
-    "docs:preview": "vitepress preview docs"
+    "docs:preview": "vitepress preview docs",
+    "check:types": "tsc --noEmit -p tests/types/tsconfig.json && npx -y @arethetypeswrong/cli --pack . && npx -y publint"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.4.4",
@@ -83,5 +92,8 @@
     "extends": [
       "@commitlint/config-conventional"
     ]
+  },
+  "engines": {
+    "node": ">=14"
   }
 }
