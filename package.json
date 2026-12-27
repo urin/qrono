@@ -36,7 +36,6 @@
   "types": "types/qrono.d.ts",
   "scripts": {
     "prepare": "node scripts/prepare-husky.js && npm run check:fix && npm run build",
-    "postpublish": "jsr publish --no-provenance",
     "lint": "biome lint ./src ./tests ./scripts",
     "format": "biome format --write .",
     "check": "biome check ./src ./tests ./scripts",
