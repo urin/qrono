@@ -18,17 +18,13 @@ afterEach(() => {
   MockDate.reset()
 })
 
-function dateText(date?) {
-  let dateObject = null
-  if (date === undefined) {
-    dateObject = new Date()
-  } else if (date instanceof Date) {
-    dateObject = new Date(date.getTime())
-  } else if (Number.isSafeInteger(date)) {
-    dateObject = new Date(date)
-  } else if (typeof date === 'string' || date instanceof String) {
-    dateObject = new Date(date as string)
-  }
+function dateText(date?: Date | number | string): string {
+  const dateObject =
+    date === undefined
+      ? new Date()
+      : date instanceof Date
+        ? new Date(date.getTime())
+        : new Date(date)
   return dateObject.toISOString()
 }
 
@@ -63,31 +59,45 @@ test('Construction', () => {
 })
 
 test('Construction from string', () => {
-  expect(qrono('2021-09-30T12:34:56.789Z').toString()).toBe(
-    dateText('2021-09-30T12:34:56.789Z')
-  )
-  expect(qrono('2021-09-30T12:34:56.7Z').toString()).toBe(
-    dateText('2021-09-30T12:34:56.7Z')
-  )
-  expect(qrono('2021-09-30T12:00').toString()).toBe(
-    dateText('2021-09-30T12:00:00Z')
-  )
-  expect(qrono('2021-09-30').toString()).toBe(dateText('2021-09-30Z'))
-  expect(qrono('2021-09').toString()).toBe(dateText('2021-09Z'))
-  expect(qrono('2021').toString()).toBe(dateText('2021Z'))
+  const cases: [string, string][] = [
+    ['2021-09-30T12:34:56.789Z', '2021-09-30T12:34:56.789Z'],
+    ['2021-09-30T12:34:56.7Z', '2021-09-30T12:34:56.7Z'],
+    ['2021-09-30T12:00', '2021-09-30T12:00:00Z'],
+    ['2021-09-30', '2021-09-30Z'],
+    ['2021-09', '2021-09Z'],
+    ['2021', '2021Z'],
+  ]
+  for (const [input, expected] of cases) {
+    expect(qrono(input).toString()).toBe(dateText(expected))
+  }
 })
 
 test('Construction from number', () => {
   expect(qrono(Date.now()).toString()).toBe(dateText(Date.now()))
-  expect(qrono(2021, 12, 31, 12, 34, 56, 987).toString()).toBe(
-    dateText(Date.UTC(2021, 11, 31, 12, 34, 56, 987))
-  )
-  expect(qrono(2021, 12).toString()).toBe(
-    dateText(Date.UTC(2021, 11, 1, 0, 0, 0, 0))
-  )
-  expect(qrono([2021, 12, 31, 12, 34, 56, 987]).toString()).toBe(
-    dateText(Date.UTC(2021, 11, 31, 12, 34, 56, 987))
-  )
+  const cases: [number[], number[]][] = [
+    [
+      [2021, 12, 31, 12, 34, 56, 987],
+      [2021, 11, 31, 12, 34, 56, 987],
+    ],
+    [
+      [2021, 12],
+      [2021, 11, 1, 0, 0, 0, 0],
+    ],
+  ]
+  for (const [input, utc] of cases) {
+    expect(qrono(...input).toString()).toBe(
+      dateText(Date.UTC(...(utc as [number, ...number[]])))
+    )
+    // Array form means the same fields.
+    expect(
+      qrono(
+        input as
+          | [number, number]
+          | [number, number, number, number, number, number, number]
+      ).toString()
+    ).toBe(dateText(Date.UTC(...(utc as [number, ...number[]]))))
+  }
+  // A single number is epoch milliseconds, so [2021] alone is array-only.
   expect(qrono([2021]).toString()).toBe(dateText(Date.UTC(2021, 0)))
 })
 
@@ -155,34 +165,85 @@ test('Parse fractional seconds shorter than three digits', () => {
 
 test('Getter', () => {
   const time = qrono('2021-09-30 12:34:56.789')
-  expect(time.year()).toBe(2021)
-  expect(time.month()).toBe(9)
-  expect(time.day()).toBe(30)
-  expect(time.hour()).toBe(12)
-  expect(time.minute()).toBe(34)
-  expect(time.second()).toBe(56)
-  expect(time.millisecond()).toBe(789)
-  expect(time.startOfYear().toArray()).toEqual([2021, 1, 1, 0, 0, 0, 0])
-  expect(time.startOfMonth().toArray()).toEqual([2021, 9, 1, 0, 0, 0, 0])
-  expect(time.startOfDay().toArray()).toEqual([2021, 9, 30, 0, 0, 0, 0])
-  expect(time.startOfHour().toArray()).toEqual([2021, 9, 30, 12, 0, 0, 0])
-  expect(time.startOfMinute().toArray()).toEqual([2021, 9, 30, 12, 34, 0, 0])
-  expect(time.startOfSecond().toArray()).toEqual([2021, 9, 30, 12, 34, 56, 0])
-  expect(time.dayOfWeek()).toBe(qrono.thursday)
-  expect(time.dayOfYear()).toBe(273)
-  expect(qrono(2025, 12, 28).weekOfYear()).toBe(52)
-  expect(qrono(2025, 12, 29).weekOfYear()).toBe(1)
-  expect(qrono(2026, 1, 5).weekOfYear()).toBe(2)
-  expect(qrono(2025, 12, 28).yearOfWeek()).toBe(2025)
-  expect(qrono(2025, 12, 29).yearOfWeek()).toBe(2026)
-  expect(qrono(2040, 1).isLeapYear()).toBe(true)
-  expect(qrono(2041, 1).isLeapYear()).toBe(false)
-  expect(qrono('1950-05-07 00:00:00.000').daysInMonth()).toBe(31)
-  expect(qrono('1950-02-07 00:00:00.000').daysInMonth()).toBe(28)
-  expect(qrono('1950-02-07 00:00:00.000').daysInYear()).toBe(365)
-  expect(qrono('1952-02-07 00:00:00.000').daysInYear()).toBe(366)
-  expect(qrono('1950-02-07 00:00:00.000').weeksInYear()).toBe(52)
-  expect(qrono('1953-02-07 00:00:00.000').weeksInYear()).toBe(53)
+  const getters: [
+    (
+      | 'year'
+      | 'month'
+      | 'day'
+      | 'hour'
+      | 'minute'
+      | 'second'
+      | 'millisecond'
+      | 'dayOfWeek'
+      | 'dayOfYear'
+    ),
+    number,
+  ][] = [
+    ['year', 2021],
+    ['month', 9],
+    ['day', 30],
+    ['hour', 12],
+    ['minute', 34],
+    ['second', 56],
+    ['millisecond', 789],
+    ['dayOfWeek', qrono.thursday],
+    ['dayOfYear', 273],
+  ]
+  for (const [name, expected] of getters) {
+    expect(time[name]()).toBe(expected)
+  }
+  const starts: [
+    (
+      | 'startOfYear'
+      | 'startOfMonth'
+      | 'startOfDay'
+      | 'startOfHour'
+      | 'startOfMinute'
+      | 'startOfSecond'
+    ),
+    number[],
+  ][] = [
+    ['startOfYear', [2021, 1, 1, 0, 0, 0, 0]],
+    ['startOfMonth', [2021, 9, 1, 0, 0, 0, 0]],
+    ['startOfDay', [2021, 9, 30, 0, 0, 0, 0]],
+    ['startOfHour', [2021, 9, 30, 12, 0, 0, 0]],
+    ['startOfMinute', [2021, 9, 30, 12, 34, 0, 0]],
+    ['startOfSecond', [2021, 9, 30, 12, 34, 56, 0]],
+  ]
+  for (const [name, expected] of starts) {
+    expect(time[name]().toArray()).toEqual(expected)
+  }
+  const weekCases: [
+    [number, number, number?],
+    'weekOfYear' | 'yearOfWeek' | 'isLeapYear',
+    number | boolean,
+  ][] = [
+    [[2025, 12, 28], 'weekOfYear', 52],
+    [[2025, 12, 29], 'weekOfYear', 1],
+    [[2026, 1, 5], 'weekOfYear', 2],
+    [[2025, 12, 28], 'yearOfWeek', 2025],
+    [[2025, 12, 29], 'yearOfWeek', 2026],
+    [[2040, 1], 'isLeapYear', true],
+    [[2041, 1], 'isLeapYear', false],
+  ]
+  for (const [input, name, expected] of weekCases) {
+    expect(qrono(...input)[name]()).toBe(expected)
+  }
+  const monthCases: [
+    string,
+    'daysInMonth' | 'daysInYear' | 'weeksInYear',
+    number,
+  ][] = [
+    ['1950-05-07 00:00:00.000', 'daysInMonth', 31],
+    ['1950-02-07 00:00:00.000', 'daysInMonth', 28],
+    ['1950-02-07 00:00:00.000', 'daysInYear', 365],
+    ['1952-02-07 00:00:00.000', 'daysInYear', 366],
+    ['1950-02-07 00:00:00.000', 'weeksInYear', 52],
+    ['1953-02-07 00:00:00.000', 'weeksInYear', 53],
+  ]
+  for (const [input, name, expected] of monthCases) {
+    expect(qrono(input)[name]()).toBe(expected)
+  }
 })
 
 // ---------------------------------------------------------------------------
@@ -191,21 +252,55 @@ test('Getter', () => {
 
 test('Localtime basic getter', () => {
   const time = qrono({ localtime: true }, '2021-09-30 12:34:56.789')
-  expect(time.year()).toBe(2021)
-  expect(time.month()).toBe(9)
-  expect(time.day()).toBe(30)
-  expect(time.hour()).toBe(12)
-  expect(time.minute()).toBe(34)
-  expect(time.second()).toBe(56)
-  expect(time.millisecond()).toBe(789)
-  expect(time.startOfYear().toArray()).toEqual([2021, 1, 1, 0, 0, 0, 0])
-  expect(time.startOfMonth().toArray()).toEqual([2021, 9, 1, 0, 0, 0, 0])
-  expect(time.startOfDay().toArray()).toEqual([2021, 9, 30, 0, 0, 0, 0])
-  expect(time.startOfHour().toArray()).toEqual([2021, 9, 30, 12, 0, 0, 0])
-  expect(time.startOfMinute().toArray()).toEqual([2021, 9, 30, 12, 34, 0, 0])
-  expect(time.startOfSecond().toArray()).toEqual([2021, 9, 30, 12, 34, 56, 0])
-  expect(time.dayOfWeek()).toBe(qrono.thursday)
-  expect(time.dayOfYear()).toBe(273)
+  // Same fields as the UTC getter above: localtime only changes the zone.
+  const getters: [
+    (
+      | 'year'
+      | 'month'
+      | 'day'
+      | 'hour'
+      | 'minute'
+      | 'second'
+      | 'millisecond'
+      | 'dayOfWeek'
+      | 'dayOfYear'
+    ),
+    number,
+  ][] = [
+    ['year', 2021],
+    ['month', 9],
+    ['day', 30],
+    ['hour', 12],
+    ['minute', 34],
+    ['second', 56],
+    ['millisecond', 789],
+    ['dayOfWeek', qrono.thursday],
+    ['dayOfYear', 273],
+  ]
+  for (const [name, expected] of getters) {
+    expect(time[name]()).toBe(expected)
+  }
+  const starts: [
+    (
+      | 'startOfYear'
+      | 'startOfMonth'
+      | 'startOfDay'
+      | 'startOfHour'
+      | 'startOfMinute'
+      | 'startOfSecond'
+    ),
+    number[],
+  ][] = [
+    ['startOfYear', [2021, 1, 1, 0, 0, 0, 0]],
+    ['startOfMonth', [2021, 9, 1, 0, 0, 0, 0]],
+    ['startOfDay', [2021, 9, 30, 0, 0, 0, 0]],
+    ['startOfHour', [2021, 9, 30, 12, 0, 0, 0]],
+    ['startOfMinute', [2021, 9, 30, 12, 34, 0, 0]],
+    ['startOfSecond', [2021, 9, 30, 12, 34, 56, 0]],
+  ]
+  for (const [name, expected] of starts) {
+    expect(time[name]().toArray()).toEqual(expected)
+  }
 })
 
 // ---------------------------------------------------------------------------
@@ -238,25 +333,39 @@ test('Calculation and comparison', () => {
   expect(qrono().isSame(new Date())).toBe(true)
   expect(qrono().isSame(Date.now())).toBe(true)
   expect(qrono(1234, 12, 31).isSame(qrono())).toBe(false)
-  expect(qrono(2021, 9, 30).isBefore(qrono(2021, 10, 1))).toBe(true)
-  expect(qrono(2021, 9, 30).isBefore(qrono(2021, 9, 30))).toBe(false)
-  expect(qrono(2021, 9, 30).isAfter(qrono(2021, 9, 29))).toBe(true)
-  expect(qrono(2021, 9, 30).isAfter(qrono(2021, 9, 30))).toBe(false)
-  expect(qrono(2021, 9, 30).isSameOrBefore(qrono(2021, 9, 30))).toBe(true)
-  expect(qrono(2021, 9, 30).isSameOrBefore(qrono(2021, 10, 1))).toBe(true)
-  expect(qrono(2021, 9, 30).isSameOrBefore(qrono(2021, 9, 29))).toBe(false)
-  expect(qrono(2021, 9, 30).isSameOrAfter(qrono(2021, 9, 30))).toBe(true)
-  expect(qrono(2021, 9, 30).isSameOrAfter(qrono(2021, 9, 29))).toBe(true)
-  expect(qrono(2021, 9, 30).isSameOrAfter(qrono(2021, 10, 1))).toBe(false)
-  expect(
-    qrono(2021, 9, 30).isBetween(qrono(2021, 9, 29), qrono(2021, 10, 1))
-  ).toBe(true)
-  expect(
-    qrono(2021, 9, 30).isBetween(qrono(2021, 9, 30), qrono(2021, 9, 30))
-  ).toBe(true)
-  expect(
-    qrono(2021, 10, 1).isBetween(qrono(2021, 9, 29), qrono(2021, 9, 30))
-  ).toBe(false)
+  const base = qrono(2021, 9, 30)
+  const comparisons: [
+    'isBefore' | 'isAfter' | 'isSameOrBefore' | 'isSameOrAfter',
+    ReturnType<typeof qrono>,
+    boolean,
+  ][] = [
+    ['isBefore', qrono(2021, 10, 1), true],
+    ['isBefore', qrono(2021, 9, 30), false],
+    ['isAfter', qrono(2021, 9, 29), true],
+    ['isAfter', qrono(2021, 9, 30), false],
+    ['isSameOrBefore', qrono(2021, 9, 30), true],
+    ['isSameOrBefore', qrono(2021, 10, 1), true],
+    ['isSameOrBefore', qrono(2021, 9, 29), false],
+    ['isSameOrAfter', qrono(2021, 9, 30), true],
+    ['isSameOrAfter', qrono(2021, 9, 29), true],
+    ['isSameOrAfter', qrono(2021, 10, 1), false],
+  ]
+  for (const [name, other, expected] of comparisons) {
+    expect(base[name](other)).toBe(expected)
+  }
+  const between: [
+    ReturnType<typeof qrono>,
+    ReturnType<typeof qrono>,
+    ReturnType<typeof qrono>,
+    boolean,
+  ][] = [
+    [base, qrono(2021, 9, 29), qrono(2021, 10, 1), true],
+    [base, qrono(2021, 9, 30), qrono(2021, 9, 30), true],
+    [qrono(2021, 10, 1), qrono(2021, 9, 29), qrono(2021, 9, 30), false],
+  ]
+  for (const [target, from, to, expected] of between) {
+    expect(target.isBetween(from, to)).toBe(expected)
+  }
 
   const plusByArray = qrono('2024-01-01T00:00:00.000Z').plus([0, 1, 1, 4])
   expect(plusByArray.valid()).toBe(true)
@@ -293,6 +402,273 @@ test('QronoDate — plus/minus with numbers', () => {
   // omitted fields count as 0
   expect(date.plus(1, 2).toString()).toBe('2025-03-15')
   expect(date.minus([1, 2]).toString()).toBe('2022-11-15')
+})
+
+// ---------------------------------------------------------------------------
+// plus / minus — argument counts and signs
+// ---------------------------------------------------------------------------
+
+test('Qrono — plus/minus argument counts and signs', () => {
+  const time = qrono('2024-01-15T12:00:00.000Z')
+  // One numeric argument is milliseconds; two or more are
+  // year, month, day, hour, minute, second, millisecond.
+  // Array form always means fields, even with one element.
+  const cases: ['plus' | 'minus', (number | number[])[], string][] = [
+    ['plus', [0], '2024-01-15T12:00:00.000Z'],
+    ['minus', [0], '2024-01-15T12:00:00.000Z'],
+    ['plus', [-15 * 60 * 1000], '2024-01-15T11:45:00.000Z'],
+    ['minus', [-15 * 60 * 1000], '2024-01-15T12:15:00.000Z'],
+    ['plus', [1, -2], '2024-11-15T12:00:00.000Z'],
+    ['minus', [1, -2], '2023-03-15T12:00:00.000Z'],
+    ['plus', [0, 0], '2024-01-15T12:00:00.000Z'],
+    ['minus', [-1, -2], '2025-03-15T12:00:00.000Z'],
+    ['plus', [1, 2, -3], '2025-03-12T12:00:00.000Z'],
+    ['minus', [1, 2, -3], '2022-11-18T12:00:00.000Z'],
+    ['plus', [-1, -2, -3], '2022-11-12T12:00:00.000Z'],
+    ['minus', [-1, -2, -3], '2025-03-18T12:00:00.000Z'],
+    ['plus', [0, 0, 0, 1, 2, 3, 4], '2024-01-15T13:02:03.004Z'],
+    ['minus', [0, 0, 0, 1, 2, 3, 4], '2024-01-15T10:57:56.996Z'],
+    ['plus', [[1]], '2025-01-15T12:00:00.000Z'],
+    ['minus', [[1]], '2023-01-15T12:00:00.000Z'],
+    ['plus', [[0]], '2024-01-15T12:00:00.000Z'],
+    ['plus', [[-1, -2]], '2022-11-15T12:00:00.000Z'],
+    ['minus', [[-1, -2, -3]], '2025-03-18T12:00:00.000Z'],
+    ['plus', [[0, 0, 0, 0, 0, 0, -1]], '2024-01-15T11:59:59.999Z'],
+  ]
+  for (const [name, args, expected] of cases) {
+    expect(time[name](...(args as [number])).toString()).toBe(expected)
+  }
+})
+
+test('QronoDate — plus/minus argument counts and signs', () => {
+  const date = qrono.date('2024-01-15')
+  // One numeric argument is days; two or three are year, month, day.
+  const cases: ['plus' | 'minus', (number | number[])[], string][] = [
+    ['plus', [0], '2024-01-15'],
+    ['minus', [0], '2024-01-15'],
+    ['plus', [-2], '2024-01-13'],
+    ['minus', [-2], '2024-01-17'],
+    ['plus', [1, -2], '2024-11-15'],
+    ['minus', [1, -2], '2023-03-15'],
+    ['plus', [0, 0], '2024-01-15'],
+    ['minus', [-1, -2], '2025-03-15'],
+    ['plus', [1, 2, -3], '2025-03-12'],
+    ['minus', [1, 2, -3], '2022-11-18'],
+    ['plus', [-1, -2, -3], '2022-11-12'],
+    ['minus', [-1, -2, -3], '2025-03-18'],
+    ['plus', [[0]], '2024-01-15'],
+    ['plus', [[-2]], '2022-01-15'],
+    ['minus', [[-2]], '2026-01-15'],
+    ['plus', [[1, -2, 3]], '2024-11-18'],
+    ['minus', [[1, -2, 3]], '2023-03-12'],
+  ]
+  for (const [name, args, expected] of cases) {
+    expect(date[name](...(args as [number])).toString()).toBe(expected)
+  }
+})
+
+test('plus/minus crossing unit boundaries', () => {
+  // Each unit crossed in both directions, plus month-end and leap-year
+  // clamping. Object form, so the unit under test is explicit.
+  const cases: [string, 'plus' | 'minus', object, string][] = [
+    // year
+    [
+      '2020-02-29T00:00:00.000Z',
+      'plus',
+      { year: 1 },
+      '2021-02-28T00:00:00.000Z',
+    ],
+    [
+      '2020-02-29T00:00:00.000Z',
+      'minus',
+      { year: 1 },
+      '2019-02-28T00:00:00.000Z',
+    ],
+    [
+      '2021-12-31T00:00:00.000Z',
+      'plus',
+      { year: 1 },
+      '2022-12-31T00:00:00.000Z',
+    ],
+    [
+      '2021-01-01T00:00:00.000Z',
+      'minus',
+      { year: 1 },
+      '2020-01-01T00:00:00.000Z',
+    ],
+    // month, including month-end clamping
+    [
+      '2024-01-31T00:00:00.000Z',
+      'plus',
+      { month: 1 },
+      '2024-02-29T00:00:00.000Z',
+    ],
+    [
+      '2024-03-31T00:00:00.000Z',
+      'minus',
+      { month: 1 },
+      '2024-02-29T00:00:00.000Z',
+    ],
+    [
+      '2023-01-31T00:00:00.000Z',
+      'plus',
+      { month: 1 },
+      '2023-02-28T00:00:00.000Z',
+    ],
+    [
+      '2024-01-31T00:00:00.000Z',
+      'minus',
+      { month: 1 },
+      '2023-12-31T00:00:00.000Z',
+    ],
+    [
+      '2024-12-15T00:00:00.000Z',
+      'plus',
+      { month: 1 },
+      '2025-01-15T00:00:00.000Z',
+    ],
+    [
+      '2024-01-15T00:00:00.000Z',
+      'minus',
+      { month: 1 },
+      '2023-12-15T00:00:00.000Z',
+    ],
+    // day
+    [
+      '2024-02-28T00:00:00.000Z',
+      'plus',
+      { day: 1 },
+      '2024-02-29T00:00:00.000Z',
+    ],
+    [
+      '2023-02-28T00:00:00.000Z',
+      'plus',
+      { day: 1 },
+      '2023-03-01T00:00:00.000Z',
+    ],
+    [
+      '2024-03-01T00:00:00.000Z',
+      'minus',
+      { day: 1 },
+      '2024-02-29T00:00:00.000Z',
+    ],
+    [
+      '2024-01-01T00:00:00.000Z',
+      'minus',
+      { day: 1 },
+      '2023-12-31T00:00:00.000Z',
+    ],
+    // hour
+    [
+      '2024-01-15T23:00:00.000Z',
+      'plus',
+      { hour: 1 },
+      '2024-01-16T00:00:00.000Z',
+    ],
+    [
+      '2024-01-15T00:00:00.000Z',
+      'minus',
+      { hour: 1 },
+      '2024-01-14T23:00:00.000Z',
+    ],
+    // minute
+    [
+      '2024-01-15T12:59:00.000Z',
+      'plus',
+      { minute: 1 },
+      '2024-01-15T13:00:00.000Z',
+    ],
+    [
+      '2024-01-15T12:00:00.000Z',
+      'minus',
+      { minute: 1 },
+      '2024-01-15T11:59:00.000Z',
+    ],
+    // second
+    [
+      '2024-01-15T12:00:59.000Z',
+      'plus',
+      { second: 1 },
+      '2024-01-15T12:01:00.000Z',
+    ],
+    [
+      '2024-01-15T12:01:00.000Z',
+      'minus',
+      { second: 1 },
+      '2024-01-15T12:00:59.000Z',
+    ],
+    // millisecond
+    [
+      '2024-01-15T12:00:00.999Z',
+      'plus',
+      { millisecond: 1 },
+      '2024-01-15T12:00:01.000Z',
+    ],
+    [
+      '2024-01-15T12:00:01.000Z',
+      'minus',
+      { millisecond: 1 },
+      '2024-01-15T12:00:00.999Z',
+    ],
+    // negative amounts through plus, and vice versa
+    [
+      '2024-01-15T12:00:00.000Z',
+      'plus',
+      { day: -1 },
+      '2024-01-14T12:00:00.000Z',
+    ],
+    [
+      '2024-01-15T12:00:00.000Z',
+      'minus',
+      { day: -1 },
+      '2024-01-16T12:00:00.000Z',
+    ],
+    [
+      '2024-01-15T12:00:00.000Z',
+      'plus',
+      { month: -1 },
+      '2023-12-15T12:00:00.000Z',
+    ],
+    [
+      '2024-01-15T12:00:00.000Z',
+      'minus',
+      { month: -1 },
+      '2024-02-15T12:00:00.000Z',
+    ],
+  ]
+  for (const [input, name, amount, expected] of cases) {
+    expect(qrono(input)[name](amount).toString()).toBe(expected)
+  }
+})
+
+test('Parse fractional seconds of one to four digits', () => {
+  // The fraction is decimal digits of a second, truncated to milliseconds:
+  // '.1' is 100 ms and '.1234' is 123 ms, with or without an offset.
+  const fractions: [string, number][] = [
+    ['1', 100],
+    ['12', 120],
+    ['123', 123],
+    ['1234', 123],
+    ['0001', 0],
+    ['9999', 999],
+  ]
+  for (const [fraction, expected] of fractions) {
+    expect(qrono(`2021-09-30T12:34:56.${fraction}`).millisecond()).toBe(
+      expected
+    )
+    expect(qrono(`2021-09-30T12:34:56.${fraction}Z`).millisecond()).toBe(
+      expected
+    )
+    expect(qrono(`2021-09-30T12:34:56.${fraction}+09:00`).millisecond()).toBe(
+      expected
+    )
+    expect(
+      qrono(
+        { localtime: true },
+        `2021-09-30 12:34:56.${fraction}`
+      ).millisecond()
+    ).toBe(expected)
+  }
 })
 
 // ---------------------------------------------------------------------------
@@ -364,60 +740,43 @@ test('Daylight saving time — minutesInDay', () => {
   expect(qrono.date('2019-02-16').minutesInDay()).toBe(1500)
 })
 
-test('Daylight saving time — toString / offset (disambiguation=later, GAP)', () => {
-  // GAP: local 2018-11-04 00:00–00:59 does not exist
-  // disambiguation='later' → ambiguous local time is mapped to the DST side (-02:00)
-  qrono.context({ localtime: true, disambiguation: 'later' })
-
-  expect(qrono('2018-11-03 23:59:59.999').toString()).toBe(
-    '2018-11-03T23:59:59.999-03:00' // just before GAP: standard time
-  )
-  expect(qrono('2018-11-04 00:00:00.000').toString()).toBe(
-    '2018-11-04T01:00:00.000-02:00' // inside GAP: forwarded to DST side
-  )
-  expect(qrono('2018-11-04 00:30:00.000').toString()).toBe(
-    '2018-11-04T01:30:00.000-02:00'
-  )
-  expect(qrono('2018-11-04 01:00:00.000').toString()).toBe(
-    '2018-11-04T01:00:00.000-02:00' // just after GAP: DST
-  )
-})
-
-test('Daylight saving time — toString / offset (disambiguation=compatible, GAP)', () => {
-  // GAP: local 2018-11-04 00:00–00:59 does not exist
-  // disambiguation='compatible' → gap times forwarded to later (DST) side, same as 'later'
-  qrono.context({ localtime: true, disambiguation: 'compatible' })
-
-  expect(qrono('2018-11-03 23:59:59.999').toString()).toBe(
-    '2018-11-03T23:59:59.999-03:00' // just before GAP: standard time
-  )
-  expect(qrono('2018-11-04 00:00:00.000').toString()).toBe(
-    '2018-11-04T01:00:00.000-02:00' // inside GAP: forwarded to DST side
-  )
-  expect(qrono('2018-11-04 00:30:00.000').toString()).toBe(
-    '2018-11-04T01:30:00.000-02:00'
-  )
-  expect(qrono('2018-11-04 01:00:00.000').toString()).toBe(
-    '2018-11-04T01:00:00.000-02:00' // just after GAP: DST
-  )
-})
-
-test('Daylight saving time — toString / offset (disambiguation=earlier, GAP)', () => {
-  // disambiguation='earlier' → ambiguous local time is mapped to the standard side (-03:00)
-  qrono.context({ localtime: true, disambiguation: 'earlier' })
-
-  expect(qrono('2018-11-03 23:59:59.999').toString()).toBe(
-    '2018-11-03T23:59:59.999-03:00'
-  )
-  expect(qrono('2018-11-04 00:00:00.000').toString()).toBe(
-    '2018-11-03T23:00:00.000-03:00' // inside GAP: mapped to standard side
-  )
-  expect(qrono('2018-11-04 00:30:00.000').toString()).toBe(
-    '2018-11-03T23:30:00.000-03:00'
-  )
-  expect(qrono('2018-11-04 01:00:00.000').toString()).toBe(
-    '2018-11-04T01:00:00.000-02:00' // outside GAP: DST
-  )
+test('Daylight saving time — toString / offset (GAP and OVERLAP)', () => {
+  // GAP: local 2018-11-04 00:00–00:59 does not exist.
+  //   later/compatible → forwarded to the DST side (-02:00)
+  //   earlier → mapped to the standard side (-03:00)
+  // OVERLAP: local 2019-02-16 23:00–23:59 occurs twice.
+  //   later/compatible → the DST side (-02:00) is preferred
+  //   earlier → the standard side (-03:00) is preferred
+  const cases: ['later' | 'earlier' | 'compatible', string, string][] = [
+    // disambiguation, input, expected
+    ['later', '2018-11-03 23:59:59.999', '2018-11-03T23:59:59.999-03:00'],
+    ['later', '2018-11-04 00:00:00.000', '2018-11-04T01:00:00.000-02:00'],
+    ['later', '2018-11-04 00:30:00.000', '2018-11-04T01:30:00.000-02:00'],
+    ['later', '2018-11-04 01:00:00.000', '2018-11-04T01:00:00.000-02:00'],
+    ['compatible', '2018-11-03 23:59:59.999', '2018-11-03T23:59:59.999-03:00'],
+    ['compatible', '2018-11-04 00:00:00.000', '2018-11-04T01:00:00.000-02:00'],
+    ['compatible', '2018-11-04 00:30:00.000', '2018-11-04T01:30:00.000-02:00'],
+    ['compatible', '2018-11-04 01:00:00.000', '2018-11-04T01:00:00.000-02:00'],
+    ['earlier', '2018-11-03 23:59:59.999', '2018-11-03T23:59:59.999-03:00'],
+    ['earlier', '2018-11-04 00:00:00.000', '2018-11-03T23:00:00.000-03:00'],
+    ['earlier', '2018-11-04 00:30:00.000', '2018-11-03T23:30:00.000-03:00'],
+    ['earlier', '2018-11-04 01:00:00.000', '2018-11-04T01:00:00.000-02:00'],
+    ['later', '2019-02-16 23:00:00.000', '2019-02-16T23:00:00.000-02:00'],
+    ['later', '2019-02-16 23:30:00.000', '2019-02-16T23:30:00.000-02:00'],
+    ['later', '2019-02-16 23:59:59.999', '2019-02-16T23:59:59.999-02:00'],
+    ['later', '2019-02-17 00:00:00.000', '2019-02-17T00:00:00.000-03:00'],
+    ['earlier', '2019-02-16 23:30:00.000', '2019-02-16T23:30:00.000-03:00'],
+    ['earlier', '2019-02-16 23:59:59.999', '2019-02-16T23:59:59.999-03:00'],
+    ['earlier', '2019-02-17 00:00:00.000', '2019-02-17T00:00:00.000-03:00'],
+    ['compatible', '2019-02-16 23:00:00.000', '2019-02-16T23:00:00.000-02:00'],
+    ['compatible', '2019-02-16 23:30:00.000', '2019-02-16T23:30:00.000-02:00'],
+    ['compatible', '2019-02-16 23:59:59.999', '2019-02-16T23:59:59.999-02:00'],
+    ['compatible', '2019-02-17 00:00:00.000', '2019-02-17T00:00:00.000-03:00'],
+  ]
+  for (const [disambiguation, input, expected] of cases) {
+    qrono.context({ localtime: true, disambiguation })
+    expect(qrono(input).toString()).toBe(expected)
+  }
 })
 
 test('Daylight saving time — toString / offset (disambiguation=reject, GAP)', () => {
@@ -434,59 +793,6 @@ test('Daylight saving time — toString / offset (disambiguation=reject, GAP)', 
   // Times inside the gap throw
   expect(() => qrono('2018-11-04 00:00:00.000')).toThrow(RangeError)
   expect(() => qrono('2018-11-04 00:30:00.000')).toThrow(RangeError)
-})
-
-test('Daylight saving time — toString / offset (disambiguation=later, OVERLAP)', () => {
-  // OVERLAP: local 2019-02-16 23:00–23:59 occurs twice
-  // disambiguation='later' → the DST side (-02:00) is preferred
-  qrono.context({ localtime: true, disambiguation: 'later' })
-
-  expect(qrono('2019-02-16 23:00:00.000').toString()).toBe(
-    '2019-02-16T23:00:00.000-02:00' // DST side of 23:00
-  )
-  expect(qrono('2019-02-16 23:30:00.000').toString()).toBe(
-    '2019-02-16T23:30:00.000-02:00'
-  )
-  expect(qrono('2019-02-16 23:59:59.999').toString()).toBe(
-    '2019-02-16T23:59:59.999-02:00'
-  )
-  expect(qrono('2019-02-17 00:00:00.000').toString()).toBe(
-    '2019-02-17T00:00:00.000-03:00' // after OVERLAP: standard time
-  )
-})
-
-test('Daylight saving time — toString / offset (disambiguation=earlier, OVERLAP)', () => {
-  // disambiguation='earlier' → the standard side (-03:00) is preferred
-  qrono.context({ localtime: true, disambiguation: 'earlier' })
-
-  expect(qrono('2019-02-16 23:30:00.000').toString()).toBe(
-    '2019-02-16T23:30:00.000-03:00' // standard side of 23:30
-  )
-  expect(qrono('2019-02-16 23:59:59.999').toString()).toBe(
-    '2019-02-16T23:59:59.999-03:00'
-  )
-  expect(qrono('2019-02-17 00:00:00.000').toString()).toBe(
-    '2019-02-17T00:00:00.000-03:00'
-  )
-})
-
-test('Daylight saving time — toString / offset (disambiguation=compatible, OVERLAP)', () => {
-  // OVERLAP: local 2019-02-16 23:00–23:59 occurs twice
-  // disambiguation='compatible' → overlap times use the earlier DST side
-  qrono.context({ localtime: true, disambiguation: 'compatible' })
-
-  expect(qrono('2019-02-16 23:00:00.000').toString()).toBe(
-    '2019-02-16T23:00:00.000-02:00' // DST side of 23:00
-  )
-  expect(qrono('2019-02-16 23:30:00.000').toString()).toBe(
-    '2019-02-16T23:30:00.000-02:00'
-  )
-  expect(qrono('2019-02-16 23:59:59.999').toString()).toBe(
-    '2019-02-16T23:59:59.999-02:00'
-  )
-  expect(qrono('2019-02-17 00:00:00.000').toString()).toBe(
-    '2019-02-17T00:00:00.000-03:00' // after OVERLAP: standard time
-  )
 })
 
 test('Daylight saving time — toString / offset (disambiguation=reject, OVERLAP)', () => {
@@ -766,24 +1072,42 @@ test('QronoDate — toDatetime on DST transition days', () => {
 })
 
 test('QronoDate comparison', () => {
-  const date1 = qrono.date('2021-09-30')
-  const date2 = qrono.date('2021-09-30')
-  const date3 = qrono.date('2021-10-01')
-  const date4 = qrono.date('2021-09-29')
-
-  expect(date1.isSame(date2)).toBe(true)
-  expect(date1.isSame(date3)).toBe(false)
-  expect(date1.isBefore(date3)).toBe(true)
-  expect(date1.isBefore(date4)).toBe(false)
-  expect(date1.isAfter(date4)).toBe(true)
-  expect(date1.isAfter(date3)).toBe(false)
-  expect(date1.isSameOrBefore(date2)).toBe(true)
-  expect(date1.isSameOrBefore(date3)).toBe(true)
-  expect(date1.isSameOrBefore(date4)).toBe(false)
-  expect(date1.isSameOrAfter(date2)).toBe(true)
-  expect(date1.isSameOrAfter(date4)).toBe(true)
-  expect(date1.isSameOrAfter(date3)).toBe(false)
-  expect(date1.isBetween(date4, date3)).toBe(true)
-  expect(date1.isBetween(date2, date2)).toBe(true)
-  expect(date3.isBetween(date1, date2)).toBe(false)
+  const base = qrono.date('2021-09-30')
+  const sameDay = qrono.date('2021-09-30')
+  const nextDay = qrono.date('2021-10-01')
+  const prevDay = qrono.date('2021-09-29')
+  const comparisons: [
+    'isSame' | 'isBefore' | 'isAfter' | 'isSameOrBefore' | 'isSameOrAfter',
+    ReturnType<typeof qrono.date>,
+    boolean,
+  ][] = [
+    ['isSame', sameDay, true],
+    ['isSame', nextDay, false],
+    ['isBefore', nextDay, true],
+    ['isBefore', prevDay, false],
+    ['isAfter', prevDay, true],
+    ['isAfter', nextDay, false],
+    ['isSameOrBefore', sameDay, true],
+    ['isSameOrBefore', nextDay, true],
+    ['isSameOrBefore', prevDay, false],
+    ['isSameOrAfter', sameDay, true],
+    ['isSameOrAfter', prevDay, true],
+    ['isSameOrAfter', nextDay, false],
+  ]
+  for (const [name, other, expected] of comparisons) {
+    expect(base[name](other)).toBe(expected)
+  }
+  const between: [
+    ReturnType<typeof qrono.date>,
+    ReturnType<typeof qrono.date>,
+    ReturnType<typeof qrono.date>,
+    boolean,
+  ][] = [
+    [base, prevDay, nextDay, true],
+    [base, sameDay, sameDay, true],
+    [nextDay, base, sameDay, false],
+  ]
+  for (const [target, from, to, expected] of between) {
+    expect(target.isBetween(from, to)).toBe(expected)
+  }
 })
