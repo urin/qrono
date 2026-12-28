@@ -174,7 +174,7 @@ function getNative(name) {
 
 function set(values) {
   const args = { ...values }
-  args.month = args.month && args.month - 1
+  args.month = args.month == null ? undefined : args.month - 1
   if (!this.localtime) {
     const baseDate = this.nativeDate ?? new Date(0)
     const newDate = new Date(0)
@@ -192,7 +192,7 @@ function set(values) {
     this.nativeDate = newDate
     return this
   }
-  const baseDate = this.nativeDate ?? new Date(0, 0) // 1900-01-01T00:00:00.000
+  const baseDate = this.nativeDate ?? new Date(1970, 0) // 1970-01-01T00:00:00.000
   const newDate = new Date(initialSafeDate.getTime())
   const requested = {
     year: args.year ?? baseDate.getFullYear(),

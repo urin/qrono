@@ -1444,6 +1444,21 @@ test('Construction with a context and another instance', () => {
   ).toBe('2021-09-29')
 })
 
+test('Fields that are not given default to 1970-01-01', () => {
+  for (const localtime of [true, false]) {
+    const time = qrono({ localtime }, { hour: 5 })
+    expect(time.toArray()).toEqual([1970, 1, 1, 5, 0, 0, 0])
+  }
+})
+
+test('Month 0 is December of the previous year', () => {
+  for (const localtime of [true, false]) {
+    const time = qrono({ localtime }, '2021-09-30 12:34')
+    expect(time.month(0).toArray()).toEqual([2020, 12, 30, 12, 34, 0, 0])
+    expect(time.month(-1).toArray()).toEqual([2020, 11, 30, 12, 34, 0, 0])
+  }
+})
+
 test('Years outside 0000–9999 use the expanded format', () => {
   for (const localtime of [true, false]) {
     qrono.context({ localtime, disambiguation: 'compatible' })
