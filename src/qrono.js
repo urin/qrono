@@ -498,7 +498,7 @@ Qrono.prototype.minutesInDay = function () {
   if (!this[internal].localtime) {
     return minutesPerDay
   }
-  const startOfDay = this.context({ disambiguation: 'later' }).startOfDay()
+  const startOfDay = this.context({ disambiguation: 'compatible' }).startOfDay()
   const nextDay = startOfDay.plus({ day: 1 }).startOfDay()
   if (startOfDay.day() === nextDay.day()) {
     return minutesPerDay
@@ -528,28 +528,31 @@ Qrono.prototype.weeksInYear = function () {
   return 52
 }
 
-for (const [name, cloneArg] of [
-  ['Year', { month: 1, day: 1, hour: 0, minute: 0, second: 0, millisecond: 0 }],
-  ['Month', { day: 1, hour: 0, minute: 0, second: 0, millisecond: 0 }],
+// The start does not depend on the disambiguation option: if midnight is skipped,
+// it is the first time after that.
+for (const [name, fields] of [
+  ['Year', { month: 1, day: 1 }],
+  ['Month', { day: 1 }],
+  ['Day', {}],
 ]) {
   Qrono.prototype[`startOf${name}`] = function () {
-    return this.clone(cloneArg)
+    const start = this.clone(
+      { disambiguation: 'compatible' },
+      { ...fields, hour: 0, minute: 0, second: 0, millisecond: 0 }
+    )
+    // Pass instants to clone() as Date: a number must be finite, but an invalid
+    // date has to stay invalid instead of throwing.
+    return this.clone(start.nativeDate())
   }
-}
-
-Qrono.prototype.startOfDay = function () {
-  const timestamp = this.clone(
-    { disambiguation: 'later' },
-    { hour: 0, minute: 0, second: 0, millisecond: 0 }
-  ).valueOf()
-  return this.clone(timestamp)
 }
 
 // Hours and smaller units are subtracted from the instant itself. Resolving the
 // local time again could pick the other side of a DST overlap.
 Qrono.prototype.startOfHour = function () {
   const start = this.startOfMinute()
-  const result = start.clone(start - start.minute() * millisecondsPerMinute)
+  const result = start.clone(
+    new Date(start - start.minute() * millisecondsPerMinute)
+  )
   // A transition within the hour (e.g. 30 minutes on Lord Howe Island)
   return result.minute() === 0
     ? result
@@ -558,11 +561,11 @@ Qrono.prototype.startOfHour = function () {
 
 Qrono.prototype.startOfMinute = function () {
   const start = this.startOfSecond()
-  return start.clone(start - start.second() * millisecondsPerSecond)
+  return start.clone(new Date(start - start.second() * millisecondsPerSecond))
 }
 
 Qrono.prototype.startOfSecond = function () {
-  return this.clone(this - this.millisecond())
+  return this.clone(new Date(this - this.millisecond()))
 }
 
 function implementComparison(prototype) {

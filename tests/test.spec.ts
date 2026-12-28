@@ -174,6 +174,23 @@ test('Context fields set to undefined count as omitted', () => {
   expect(qrono.context()).toEqual({ localtime: true, disambiguation: 'later' })
 })
 
+test('Start of units on an invalid date stay invalid', () => {
+  const invalid = new Date(NaN)
+  for (const localtime of [true, false]) {
+    for (const disambiguation of ['compatible', 'reject'] as const) {
+      const time = qrono({ localtime, disambiguation }, invalid)
+      expect(time.startOfYear().valid()).toBe(false)
+      expect(time.startOfMonth().valid()).toBe(false)
+      expect(time.startOfDay().valid()).toBe(false)
+      expect(time.startOfHour().valid()).toBe(false)
+      expect(time.startOfMinute().valid()).toBe(false)
+      expect(time.startOfSecond().valid()).toBe(false)
+      expect(time.toDate().valid()).toBe(false)
+    }
+  }
+  expect(qrono.date(invalid).valid()).toBe(false)
+})
+
 test('An invalid date is in no DST', () => {
   const time = qrono({ localtime: true }, new Date(NaN))
   expect(time.isInDst()).toBe(false)
@@ -1298,5 +1315,26 @@ test('Daylight saving time — plus moves on from the second time of an OVERLAP'
     expect(second.minus([0, 0, 0, 0, 1]).toString()).toBe(
       '2021-11-07T01:29:00.000-05:00'
     )
+  })
+})
+
+test('Daylight saving time — startOfMonth when midnight is skipped', () => {
+  // America/Asuncion skipped 2017-10-01 00:00–00:59.
+  withTimeZone('America/Asuncion', () => {
+    for (const disambiguation of [
+      'compatible',
+      'earlier',
+      'later',
+      'reject',
+    ] as const) {
+      const time = qrono({ localtime: true, disambiguation }, '2017-10-15')
+      const start = time.startOfMonth()
+      expect(start.toString()).toBe('2017-10-01T01:00:00.000-03:00')
+      expect(start.context().disambiguation).toBe(disambiguation)
+      expect(time.startOfYear().toString()).toBe(
+        '2017-01-01T00:00:00.000-03:00'
+      )
+      expect(time.toDate().startOfMonth().toString()).toBe('2017-10-01')
+    }
   })
 })
