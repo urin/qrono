@@ -27,3 +27,11 @@ qrono.date({ localtime: true })
 qrono.date({ localtime: true }, 19000)
 qrono.date({ localtime: true }, t)
 qrono.date({ localtime: true }, 2022, 1, 8)
+
+// The classes are not exposed at runtime, so they are types only.
+const typed: qrono.Qrono = t
+const typedDate: qrono.QronoDate = d
+// @ts-expect-error Qrono is not a value
+console.log(typed instanceof qrono.Qrono)
+// @ts-expect-error QronoDate is not a value
+console.log(typedDate instanceof qrono.QronoDate)

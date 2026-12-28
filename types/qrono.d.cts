@@ -286,7 +286,7 @@ declare namespace qrono {
   type Comparable = Qrono | number | Date
   type DateComparable = QronoDate | number
 
-  export class Qrono {
+  export interface Qrono {
     /**
      * Returns the string representation of the Qrono instance.
      */
@@ -637,7 +637,7 @@ declare namespace qrono {
     plus(value: TimeTuple): Qrono
 
     /**
-     * Subtracts a duration to the Qrono instance.
+     * Subtracts a duration from the Qrono instance.
      * @param value - A millisecond offset to subtract. A single numeric argument is
      * always milliseconds, not years.
      * @returns A new Qrono instance with the subtracted duration.
@@ -647,7 +647,7 @@ declare namespace qrono {
     minus(milliseconds: number): Qrono
 
     /**
-     * Subtracts a duration to the Qrono instance.
+     * Subtracts a duration from the Qrono instance.
      * @param year - Years to subtract.
      * @param month - Months to subtract.
      * @param day - Days to subtract.
@@ -668,23 +668,23 @@ declare namespace qrono {
     ): Qrono
 
     /**
-     * Subtracts a duration to the Qrono instance.
+     * Subtracts a duration from the Qrono instance.
      * @param value - An object of time fields to subtract.
      * @returns A new Qrono instance with the subtracted duration.
      */
     minus(value: TimeFields): Qrono
 
     /**
-     * Subtracts a duration to the Qrono instance.
+     * Subtracts a duration from the Qrono instance.
      * @param value - An array of time fields to subtract:
      * `[year, month, day, hour, minute, second, millisecond]`.
-     * Unlike a single numeric argument, `minus([1])` adds one year.
+     * Unlike a single numeric argument, `minus([1])` subtracts one year.
      * @returns A new Qrono instance with the subtracted duration.
      */
     minus(value: TimeTuple): Qrono
   }
 
-  export class QronoDate {
+  export interface QronoDate {
     /**
      * Returns the string representation of the QronoDate instance.
      */
@@ -918,7 +918,7 @@ declare namespace qrono {
     plus(value: DateTuple): QronoDate
 
     /**
-     * Subtracts a duration to the QronoDate instance.
+     * Subtracts a duration from the QronoDate instance.
      * @param days - A day count to subtract. A single numeric argument is always
      * days, not years.
      * @returns A new QronoDate instance with the subtracted duration.
@@ -926,7 +926,7 @@ declare namespace qrono {
     minus(days: number): QronoDate
 
     /**
-     * Subtracts a duration to the QronoDate instance.
+     * Subtracts a duration from the QronoDate instance.
      * @param year - Years to subtract.
      * @param month - Months to subtract.
      * @param day - Days to subtract.
@@ -935,16 +935,16 @@ declare namespace qrono {
     minus(year: number, month: number, day?: number): QronoDate
 
     /**
-     * Subtracts a duration to the QronoDate instance.
+     * Subtracts a duration from the QronoDate instance.
      * @param value - An object of date fields to subtract.
      * @returns A new QronoDate instance with the subtracted duration.
      */
     minus(value: DateFields): QronoDate
 
     /**
-     * Subtracts a duration to the QronoDate instance.
+     * Subtracts a duration from the QronoDate instance.
      * @param value - An array of date fields to subtract: `[year, month, day]`.
-     * Unlike a single numeric argument, `minus([1])` adds one year.
+     * Unlike a single numeric argument, `minus([1])` subtracts one year.
      * @returns A new QronoDate instance with the subtracted duration.
      */
     minus(value: DateTuple): QronoDate
