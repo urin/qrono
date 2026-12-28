@@ -1204,3 +1204,15 @@ test('Construction from a string that is not a real time throws', () => {
     ])
   }
 })
+
+test('Years outside 0000–9999 use the expanded format', () => {
+  for (const localtime of [true, false]) {
+    qrono.context({ localtime, disambiguation: 'compatible' })
+    expect(qrono.date(10000, 1, 2).toString()).toBe('+010000-01-02')
+    expect(qrono.date(-1, 1, 2).toString()).toBe('-000001-01-02')
+    expect(qrono(10000, 1, 2).toString()).toMatch(/^\+010000-01-02T00:00:00/)
+    expect(qrono(-1, 1, 2).toString()).toMatch(/^-000001-01-02T00:00:00/)
+    expect(qrono(9999, 1, 2).toString()).toMatch(/^9999-01-02T/)
+    expect(qrono(0, 1, 2).toString()).toMatch(/^0000-01-02T/)
+  }
+})

@@ -317,6 +317,12 @@ function isRealTime({ year, month, day, hour, minute, second, millisecond }) {
 // -----------------------------------------------------------------------------
 const pad0 = (v, n) => String(v).padStart(n, '0')
 
+// ISO 8601 expands years outside 0000–9999 to a sign and 6 digits.
+const yearText = year =>
+  year < 0 || 9999 < year
+    ? `${year < 0 ? '-' : '+'}${pad0(Math.abs(year), 6)}`
+    : pad0(year, 4)
+
 // Basic
 Qrono.prototype.toString = function () {
   if (this[internal].localtime) {
@@ -324,7 +330,7 @@ Qrono.prototype.toString = function () {
     const offset = -t.getTimezoneOffset()
     const offsetAbs = Math.abs(offset)
     return (
-      `${pad0(t.getFullYear(), 4)}-` +
+      `${yearText(t.getFullYear())}-` +
       `${pad0(t.getMonth() + 1, 2)}-` +
       `${pad0(t.getDate(), 2)}T` +
       `${pad0(t.getHours(), 2)}:` +
@@ -691,7 +697,7 @@ function QronoDate(...args) {
 }
 
 QronoDate.prototype.toString = function () {
-  return this[internalDate].datetime.toString().substring(0, 10)
+  return this[internalDate].datetime.toString().split('T')[0]
 }
 
 QronoDate.prototype.valueOf = function () {
