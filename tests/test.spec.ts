@@ -217,15 +217,21 @@ test('Getters of an invalid date', () => {
       expect(target.yearOfWeek()).toBe(NaN)
       expect(target.weeksInYear()).toBe(NaN)
       expect(target.daysInMonth()).toBe(NaN)
+      expect(target.daysInYear()).toBe(NaN)
+      expect(target.minutesInDay()).toBe(NaN)
+      expect(target.isLeapYear()).toBe(false)
+      expect(target.hasOffsetChangeInDay()).toBe(false)
+      expect(target.hasOffsetChangeInYear()).toBe(false)
+      expect(target.toString()).toBe('Invalid Date')
+      expect(target.plus(1).valid()).toBe(false)
+      expect(target.minus(1).valid()).toBe(false)
+      expect(target.plus({ day: 1 }).valid()).toBe(false)
     }
+    expect(time.offset()).toBe(NaN)
   }
   const invalidDate = qrono.date(new Date(NaN))
   expect(invalidDate.endOfMonth().valid()).toBe(false)
   expect(invalidDate.endOfYear().valid()).toBe(false)
-  expect(invalidDate.plus(1).valid()).toBe(false)
-  const local = qrono({ localtime: true }, new Date(NaN))
-  expect(local.toString()).toBe('Invalid Date')
-  expect(local.toDate().toString()).toBe('Invalid Date')
 })
 
 test('An invalid date is in no DST', () => {

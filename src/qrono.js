@@ -283,11 +283,11 @@ function parse(self, str) {
 // Basic
 Qrono.prototype.toString = function () {
   const { nativeDate, localtime } = this[internal]
-  if (!localtime) {
-    return nativeDate.toISOString()
-  }
   if (!this.valid()) {
     return 'Invalid Date'
+  }
+  if (!localtime) {
+    return nativeDate.toISOString()
   }
   const offset = this.offset()
   const offsetText = new Date(Math.abs(offset) * millisecondsPerMinute)
@@ -317,9 +317,11 @@ Qrono.prototype.nativeDate = function () {
 }
 
 Qrono.prototype.offset = function () {
-  return this[internal].localtime
-    ? -this[internal].nativeDate.getTimezoneOffset()
-    : 0
+  const { nativeDate, localtime } = this[internal]
+  if (!this.valid()) {
+    return NaN
+  }
+  return localtime ? -nativeDate.getTimezoneOffset() : 0
 }
 
 Qrono.prototype.valid = function () {
@@ -416,10 +418,13 @@ Qrono.prototype.isInDst = function () {
 }
 
 Qrono.prototype.hasOffsetChangeInDay = function () {
-  return this.minutesInDay() !== minutesPerDay
+  return this.valid() && this.minutesInDay() !== minutesPerDay
 }
 
 Qrono.prototype.minutesInDay = function () {
+  if (!this.valid()) {
+    return NaN
+  }
   if (!this[internal].localtime) {
     return minutesPerDay
   }
@@ -436,6 +441,9 @@ Qrono.prototype.daysInMonth = function () {
 }
 
 Qrono.prototype.daysInYear = function () {
+  if (!this.valid()) {
+    return NaN
+  }
   return this.isLeapYear() ? 366 : 365
 }
 
@@ -516,7 +524,7 @@ for (const [method, sign] of [
 ]) {
   Qrono.prototype[method] = function (...args) {
     if (isSingleNumber(args)) {
-      return this.clone(this + sign * args[0])
+      return this.clone(new Date(this + sign * args[0]))
     }
     const fields = toFields(args, fieldNames)
     const amount = name => sign * (fields[name] ?? 0)

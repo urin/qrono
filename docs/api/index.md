@@ -399,6 +399,9 @@ qrono('2024-01-15').valid()        // true
 qrono(new Date('invalid')).valid() // false
 ```
 
+Invalid strings and numbers throw an error instead of creating an invalid instance.
+On an invalid instance, `toString()` returns `'Invalid Date'`, methods that return a number return `NaN`, and other methods that return a boolean return `false`.
+
 ## Comparison {#comparison}
 
 `Qrono` compares with a `Qrono`, a `Date`, or a number of milliseconds.  

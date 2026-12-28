@@ -1431,19 +1431,21 @@ setHours(d, 0)
 
 ## Validation
 
-Validity handling differs by API. Qrono/Day.js/Moment.js expose `valid()` / `isValid()` methods, Luxon uses `isValid` properties with reasons, date-fns has standalone `isValid()`, and `Temporal` throws `RangeError` for invalid values.
+Validity handling differs by API. Qrono/Day.js/Moment.js expose `valid()` / `isValid()` methods, Luxon uses `isValid` properties with reasons, date-fns has standalone `isValid()`, and `Temporal` throws `RangeError` for invalid values. Qrono also throws for invalid strings and numbers.
 
 <FourCompare>
 <template #a>
 
 ```ts
-qrono('2024-01-15').valid()    // true
-qrono('invalid').valid()       // false
-qrono(NaN).valid()             // false
+qrono('2024-01-15').valid()             // true
+qrono(new Date('invalid')).valid()      // false
+qrono('invalid')                        // throws RangeError
+qrono(NaN)                              // throws TypeError
 
 // QronoDate
-qrono.date('2024-01-15').valid() // true
-qrono.date('invalid').valid()    // false
+qrono.date('2024-01-15').valid()        // true
+qrono.date(new Date('invalid')).valid() // false
+qrono.date('invalid')                   // throws RangeError
 ```
 
 </template>
