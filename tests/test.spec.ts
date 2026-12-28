@@ -1,4 +1,4 @@
-import { test, expect, beforeEach, afterEach } from 'vitest'
+import { test, expect, vi, beforeEach, afterEach } from 'vitest'
 import { qrono } from '../src/qrono.js'
 import MockDate from 'mockdate'
 
@@ -1352,6 +1352,163 @@ test('QronoDate comparison', () => {
   }
 })
 
+// ---------------------------------------------------------------------------
+// Defaults and invalid arguments
+// ---------------------------------------------------------------------------
+
+test('Default context is UTC and compatible', async () => {
+  // beforeEach changes the shared default, so look at a fresh copy of the module.
+  vi.resetModules()
+  const { qrono: fresh } = await import('../src/qrono.js')
+  const expected = { localtime: false, disambiguation: 'compatible' }
+  expect(fresh.context()).toEqual(expected)
+  expect(fresh().context()).toEqual(expected)
+})
+
+test('Invalid arguments throw', () => {
+  const time = qrono('2024-01-15')
+  const date = qrono.date('2024-01-15')
+  // `as never` passes values that the types reject.
+  const cases: [string, () => unknown, typeof RangeError][] = [
+    // Construction
+    ['no time field', () => qrono({}, {} as never), RangeError],
+    ['fraction in fields', () => qrono([2024, 1.5]), RangeError],
+    ['8 fields', () => qrono([2024, 1, 1, 0, 0, 0, 0, 0]), RangeError],
+    ['boolean', () => qrono(true as never), TypeError],
+    // Parsing
+    ['not a date', () => qrono('tomorrow'), RangeError],
+    ['month 13', () => qrono('2024-13-01'), RangeError],
+    ['hour 25', () => qrono('2024-01-15 25:00'), RangeError],
+    // Qrono arithmetic
+    ['plus no time field', () => time.plus({}), RangeError],
+    ['plus fraction', () => time.plus([1, 1.5]), RangeError],
+    ['plus 8 fields', () => time.plus([0, 0, 0, 0, 0, 0, 0, 1]), RangeError],
+    ['plus string', () => time.plus('1' as never), TypeError],
+    // QronoDate arithmetic
+    [
+      'date plus 4 numbers',
+      () => date.plus(...([1, 1, 1, 1] as [number])),
+      RangeError,
+    ],
+    ['date plus 4 elements', () => date.plus([1, 1, 1, 1]), RangeError],
+    ['date plus string', () => date.plus('1' as never), TypeError],
+  ]
+  for (const [name, call, error] of cases) {
+    expect(call, name).toThrow(error)
+  }
+})
+
+test('Parse string with offset', () => {
+  const cases: [string, string][] = [
+    ['2021-09-30T12:34:56Z', '2021-09-30T12:34:56.000Z'],
+    ['2021-09-30T12:34+09:00', '2021-09-30T03:34:00.000Z'],
+    ['2021-09-30T12:34-04:00', '2021-09-30T16:34:00.000Z'],
+  ]
+  for (const [input, expected] of cases) {
+    expect(qrono(input).toString()).toBe(expected)
+    // The offset in the string wins over the local time zone.
+    expect(qrono({ localtime: true }, input).valueOf()).toBe(
+      Date.parse(expected)
+    )
+  }
+})
+
+// ---------------------------------------------------------------------------
+// Calendar
+// ---------------------------------------------------------------------------
+
+test('Leap years', () => {
+  const cases: [number, boolean][] = [
+    [1900, false], // divisible by 100
+    [2000, true], // divisible by 400
+    [2023, false],
+    [2024, true],
+    [2100, false],
+  ]
+  for (const [year, leap] of cases) {
+    const time = qrono(year, 2)
+    expect(time.isLeapYear()).toBe(leap)
+    expect(time.daysInYear()).toBe(leap ? 366 : 365)
+    expect(time.daysInMonth()).toBe(leap ? 29 : 28)
+    expect(qrono.date(year, 2, 1).isLeapYear()).toBe(leap)
+  }
+})
+
+test('daysInMonth and endOfMonth of every month', () => {
+  const days = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
+  for (const [index, day] of days.entries()) {
+    const month = index + 1
+    expect(qrono(2023, month).daysInMonth()).toBe(day)
+    expect(qrono.date(2023, month, 1).endOfMonth().toArray()).toEqual([
+      2023,
+      month,
+      day,
+    ])
+  }
+  expect(qrono.date('2024-02-10').endOfMonth().toString()).toBe('2024-02-29')
+})
+
+test('QronoDate — endOfYear', () => {
+  expect(qrono.date('2023-02-10').endOfYear().toString()).toBe('2023-12-31')
+  expect(qrono.date('2024-12-31').endOfYear().toString()).toBe('2024-12-31')
+})
+
+test('ISO weeks around the turn of the year', () => {
+  // date, week, year of the week, weeks in the calendar year of the date
+  const cases: [string, number, number, number][] = [
+    ['2015-01-01', 1, 2015, 53], // starts on Thursday
+    ['2016-01-01', 53, 2015, 52], // leap year that starts on Friday
+    ['2018-12-31', 1, 2019, 52],
+    ['2020-01-01', 1, 2020, 53], // leap year that starts on Wednesday
+    ['2020-12-31', 53, 2020, 53],
+    ['2021-01-03', 53, 2020, 52],
+    ['2021-01-04', 1, 2021, 52],
+    ['2024-01-01', 1, 2024, 52], // leap year that starts on Monday
+  ]
+  for (const [input, week, year, weeks] of cases) {
+    for (const time of [qrono(input), qrono.date(input)]) {
+      expect(time.weekOfYear(), input).toBe(week)
+      expect(time.yearOfWeek(), input).toBe(year)
+      expect(time.weeksInYear(), input).toBe(weeks)
+    }
+  }
+})
+
+test('isBetween includes both ends in either order', () => {
+  // Day of September 2021, expected to be between the 10th and the 20th
+  const cases: [number, boolean][] = [
+    [9, false],
+    [10, true],
+    [15, true],
+    [20, true],
+    [21, false],
+  ]
+  for (const [day, expected] of cases) {
+    const time = qrono(2021, 9, day)
+    const [from, to] = [qrono(2021, 9, 10), qrono(2021, 9, 20)]
+    expect(time.isBetween(from, to)).toBe(expected)
+    expect(time.isBetween(to, from)).toBe(expected)
+    const [fromDate, toDate] = [from.toDate(), to.toDate()]
+    expect(time.toDate().isBetween(fromDate, toDate)).toBe(expected)
+    expect(time.toDate().isBetween(toDate, fromDate)).toBe(expected)
+  }
+})
+
+// ---------------------------------------------------------------------------
+// Daylight saving time in other time zones
+// ---------------------------------------------------------------------------
+
+test('Daylight saving time — UTC mode ignores the time zone of the system', () => {
+  // GAP day, DST and OVERLAP day in America/Sao_Paulo
+  for (const input of ['2018-11-04', '2018-12-15', '2019-02-16']) {
+    const time = qrono(input)
+    expect(time.isInDst()).toBe(false)
+    expect(time.hasOffsetChangeInYear()).toBe(false)
+    expect(time.hasOffsetChangeInDay()).toBe(false)
+    expect(time.minutesInDay()).toBe(1440)
+  }
+})
+
 test('Daylight saving time — isInDst across time zones', () => {
   const cases: [string, string, boolean][] = [
     // DST: 2024-03-10 02:00 – 2024-11-03 02:00
@@ -1405,6 +1562,26 @@ test('Daylight saving time — hasOffsetChangeInYear across time zones', () => {
       expect(qrono(year, 12, 31, 23, 59).hasOffsetChangeInYear()).toBe(expected)
     })
   }
+})
+
+test('Daylight saving time — startOfHour when the offset changes within the hour', () => {
+  // Australia/Lord_Howe 2019-04-07: 02:00 → 01:30 (+11:00 → +10:30)
+  qrono.context({ localtime: true, disambiguation: 'compatible' })
+  withTimeZone('Australia/Lord_Howe', () => {
+    const second = qrono(Date.parse('2019-04-07T01:45:30.500+10:30'))
+    expect(second.startOfHour().toString()).toBe(
+      '2019-04-07T01:00:00.000+11:00'
+    )
+  })
+})
+
+test('toString of a local time without an offset', () => {
+  qrono.context({ localtime: true, disambiguation: 'compatible' })
+  withTimeZone('Europe/London', () => {
+    expect(qrono('2024-01-15 12:00').toString()).toBe(
+      '2024-01-15T12:00:00.000+00:00'
+    )
+  })
 })
 
 test('Construction from a string without separators', () => {
