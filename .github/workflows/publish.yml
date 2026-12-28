@@ -3,11 +3,12 @@ on:
   release:
     types: [published]
 jobs:
-  publish:
+  # check:types runs unpinned packages through npx,
+  # so keep it out of the job that can request a publishing token.
+  verify:
     runs-on: ubuntu-latest
     permissions:
       contents: read
-      id-token: write
     steps:
       - uses: actions/checkout@v6
       - uses: actions/setup-node@v6
@@ -23,5 +24,19 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run check:types
+  publish:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+      - run: npm ci --ignore-scripts
+      - run: npm run build
       - run: npm publish
       - run: npx jsr publish
