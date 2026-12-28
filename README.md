@@ -51,7 +51,7 @@ date.endOfMonth()  // 2024-06-30
 
 #### ⚡ **Minimal and Focused**
 - Pure JavaScript with zero dependencies.
-- Lightweight (**3.3 kB** brotli-compressed), with **100+** APIs in a focused design.
+- Lightweight (**3.1 kB** brotli-compressed), with **100+** APIs in a focused design.
 
 #### 🌍 **UTC-first with Local Time Support**
 - Supports UTC by default and the environment's local time zone.

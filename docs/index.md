@@ -32,7 +32,7 @@ features:
 
   - icon: ⚡
     title: Minimal and Focused
-    details: Pure JavaScript with zero dependencies.<br>Lightweight (<strong>3.3 kB</strong>) with <strong>100+</strong> APIs through focused design.
+    details: Pure JavaScript with zero dependencies.<br>Lightweight (<strong>3.1 kB</strong>) with <strong>100+</strong> APIs through focused design.
 
   - icon: 🌍
     title: UTC-first with Local Time Support
