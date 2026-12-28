@@ -132,6 +132,12 @@ function isSingleNumber(args) {
   return Number.isFinite(args[0]) && !Number.isFinite(args[1])
 }
 
+function assertIntegers(values) {
+  if (!values.every(Number.isSafeInteger)) {
+    throw RangeError('Should be safe integers')
+  }
+}
+
 // Reads the arguments as fields: an object, an array, or numbers.
 function toFields(args, names) {
   const first = args[0]
@@ -139,15 +145,14 @@ function toFields(args, names) {
     if (!hasDatetimeField(first)) {
       throw RangeError(`Missing time field (${fieldNames.join(', ')})`)
     }
+    assertIntegers(fieldNames.map(name => first[name]).filter(given))
     return first
   }
   if (!Number.isFinite(first) && !Array.isArray(first)) {
     throw TypeError(`Invalid argument ${args}`)
   }
   const values = args.flat()
-  if (!values.every(Number.isSafeInteger)) {
-    throw RangeError('Should be safe integers')
-  }
+  assertIntegers(values)
   if (values.length > names.length) {
     throw RangeError('Too many numbers')
   }
@@ -362,7 +367,9 @@ Qrono.prototype.dayOfYear = function () {
 // A week belongs to the year that its Thursday is in.
 function thursdayOf(time) {
   const date = time.toDate()
-  return date.day(date.day() - date.dayOfWeek() + thursday)
+  return date.valid()
+    ? date.day(date.day() - date.dayOfWeek() + thursday)
+    : date
 }
 
 Qrono.prototype.weekOfYear = function () {
@@ -534,7 +541,7 @@ for (const [method, sign] of [
   }
   QronoDate.prototype[method] = function (...args) {
     const { year, month, day } = isSingleNumber(args)
-      ? { day: args[0] }
+      ? { day: sign * Math.floor(sign * args[0]) }
       : toFields(args, dateFieldNames)
     return this.toDatetime()[method]({ year, month, day }).toDate()
   }
@@ -622,7 +629,7 @@ QronoDate.prototype.endOfYear = function () {
 }
 
 QronoDate.prototype.endOfMonth = function () {
-  return this.clone({ day: this.daysInMonth() })
+  return this.startOfMonth().plus({ month: 1, day: -1 })
 }
 
 implementComparison(QronoDate.prototype)

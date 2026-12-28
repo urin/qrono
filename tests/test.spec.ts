@@ -191,6 +191,20 @@ test('Start of units on an invalid date stay invalid', () => {
   expect(qrono.date(invalid).valid()).toBe(false)
 })
 
+test('Undefined fields are ignored', () => {
+  const time = qrono('2024-01-15T12:00')
+  expect(+qrono({ year: 2024, month: undefined })).toBe(+qrono('2024-01-01'))
+  expect(+time.clone({ day: undefined })).toBe(+time)
+  expect(+time.plus({ day: 1, hour: undefined })).toBe(+time.day(16))
+})
+
+test('A fraction of a day count is rounded down', () => {
+  const date = qrono.date('2024-01-15')
+  expect(qrono.date(1.5).toString()).toBe('1970-01-02')
+  expect(date.plus(1.5).toString()).toBe('2024-01-16')
+  expect(date.minus(1.5).toString()).toBe('2024-01-13')
+})
+
 test('Getters of an invalid date', () => {
   for (const localtime of [true, false]) {
     const time = qrono({ localtime }, new Date(NaN))
@@ -205,6 +219,10 @@ test('Getters of an invalid date', () => {
       expect(target.daysInMonth()).toBe(NaN)
     }
   }
+  const invalidDate = qrono.date(new Date(NaN))
+  expect(invalidDate.endOfMonth().valid()).toBe(false)
+  expect(invalidDate.endOfYear().valid()).toBe(false)
+  expect(invalidDate.plus(1).valid()).toBe(false)
   const local = qrono({ localtime: true }, new Date(NaN))
   expect(local.toString()).toBe('Invalid Date')
   expect(local.toDate().toString()).toBe('Invalid Date')
@@ -1392,6 +1410,16 @@ test('Invalid arguments throw', () => {
     // Construction
     ['no time field', () => qrono({}, {} as never), RangeError],
     ['fraction in fields', () => qrono([2024, 1.5]), RangeError],
+    ['fraction in an object', () => qrono({ month: 1.5 }), RangeError],
+    ['NaN in an object', () => qrono({ year: NaN }), RangeError],
+    ['null in an object', () => qrono({ year: null as never }), RangeError],
+    ['string in an object', () => qrono({ year: '1' as never }), RangeError],
+    ['date fraction in an object', () => qrono.date({ day: 1.5 }), RangeError],
+    // Setters
+    ['set fraction', () => time.day(1.5), RangeError],
+    ['set NaN', () => time.hour(NaN), RangeError],
+    ['set null', () => time.year(null as never), RangeError],
+    ['date set fraction', () => date.day(1.5), RangeError],
     ['8 fields', () => qrono([2024, 1, 1, 0, 0, 0, 0, 0] as never), RangeError],
     ['boolean', () => qrono(true as never), TypeError],
     // Parsing
@@ -1400,6 +1428,9 @@ test('Invalid arguments throw', () => {
     ['hour 25', () => qrono('2024-01-15 25:00'), RangeError],
     // Qrono arithmetic
     ['plus no time field', () => time.plus({}), RangeError],
+    ['plus fraction in an object', () => time.plus({ day: 1.5 }), RangeError],
+    ['plus NaN in an object', () => time.plus({ day: NaN }), RangeError],
+    ['minus NaN in an object', () => time.minus({ hour: NaN }), RangeError],
     ['plus fraction', () => time.plus([1, 1.5]), RangeError],
     [
       'plus 8 fields',
@@ -1414,6 +1445,12 @@ test('Invalid arguments throw', () => {
       RangeError,
     ],
     ['date plus no time field', () => date.plus({}), RangeError],
+    [
+      'date plus fraction in an object',
+      () => date.plus({ day: 1.5 }),
+      RangeError,
+    ],
+    ['date plus NaN in an object', () => date.plus({ day: NaN }), RangeError],
     ['date plus fraction', () => date.plus([1, 1.5]), RangeError],
     [
       'date plus 4 elements',
