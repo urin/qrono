@@ -101,7 +101,9 @@ qrono(1704067200000)
 // according to the current context (`localtime`).
 //
 // Format:
-// yyyy[[-|/]MM[[-|/]DD]][(T| )HH[:]mm[[:]ss[(.|:)SSS]]][Z|(+|-)hh:mm]
+// yyyy[[-|/]MM[[-|/]DD]][(T| )HH[:]mm[[:]ss[(.|:)SSS]]][Z|(+|-)hh[:]mm]
+//
+// Throws RangeError for a time that does not exist, such as '2021-02-31'.
 //
 qrono('2024-01-15T10:30:00.000Z')
 

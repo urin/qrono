@@ -249,52 +249,67 @@ function set(values) {
 
 const parsePattern = new RegExp(
   // yyyy[[-|/]MM[[-|/]DD]]
-  '^(\\d{4})(?:[-/]?([0-2]?\\d)(?:[-/]?([0-3]?\\d))?)?' +
+  '^(\\d{4})(?:([-/]\\d\\d?|\\d\\d)([-/]\\d\\d?|\\d\\d)?)?' +
     // [(T| )HH[:]mm[[:]ss[(.|:)SSS]]]
-    '(?:[T\\s]([0-2]?\\d)(?::([0-5]?\\d)?(?::([0-6]?\\d)?(?:[.:](\\d{1,3})?\\d*)?)?)?)?' +
-    // [Z|(+|-)hh:mm]
-    '(Z|[-+]\\d{2}:?\\d{2})?$'
+    '(?:[T\\s](\\d\\d?(?=:)|\\d\\d)(:\\d\\d?|\\d\\d)' +
+    '(?:(:\\d\\d?|\\d\\d)(?:[.:](\\d{1,3})\\d*)?)?)?' +
+    // [Z|(+|-)hh[:]mm]
+    '(?:Z|([-+])(\\d\\d):?(\\d\\d))?$'
 )
 
 function parse(str) {
   const text = str.trim().toUpperCase()
-  const values = text.match(parsePattern)
-  if (!values) {
+  const matched = text.match(parsePattern)
+  const number = (index, defaultValue) =>
+    given(matched[index]) ? +matched[index].replace(/\D/, '') : defaultValue
+  const values = matched && {
+    year: number(1),
+    month: number(2, 1),
+    day: number(3, 1),
+    hour: number(4, 0),
+    minute: number(5, 0),
+    second: number(6, 0),
+    millisecond: +(matched[7] ?? '').padEnd(3, '0'),
+  }
+  if (
+    !values ||
+    !isRealTime(values) ||
+    !(number(9, 0) < 24 && number(10, 0) < 60)
+  ) {
     throw RangeError(
       `Failed to parse '${str}'.` +
-        ' Should be yyyy[[-|/]MM[[-|/]DD]][(T| )HH:mm[:ss[(.|:)SSS]]][Z|(+|-)hh:mm]'
+        ' Should be a real time in the format of' +
+        ' yyyy[[-|/]MM[[-|/]DD]][(T| )HH[:]mm[[:]ss[(.|:)SSS]]][Z|(+|-)hh[:]mm]'
     )
   }
-  const hasTime = values[4] !== undefined
-  const [year, month, day, offset] = [
-    +values[1],
-    +values[2] || 1,
-    +values[3] || 1,
-    values[8],
-  ]
-  const native = new Date(text)
-  if (!isValidDate(native)) {
-    throw RangeError(
-      `Failed to parse '${str}' by Date.` +
-        ' Should be yyyy[[-|/]MM[[-|/]DD]][(T| )HH:mm[:ss[(.|:)SSS]]][Z|(+|-)hh:mm]'
+  const sign = matched[8]
+  if (sign || text.endsWith('Z')) {
+    const utc = new Qrono({ localtime: false }, values)
+    const offset = number(9, 0) * minutesPerHour + number(10, 0)
+    this.nativeDate = new Date(
+      utc - (sign === '-' ? -offset : offset) * millisecondsPerMinute
     )
-  }
-  if (offset) {
-    this.nativeDate = native
-  } else if (hasTime) {
-    this.set({
-      year,
-      month,
-      day,
-      hour: +values[4] || 0,
-      minute: +values[5] || 0,
-      second: +values[6] || 0,
-      millisecond: +values[7]?.padEnd(3, '0') || 0,
-    })
+  } else if (given(matched[4])) {
+    this.set(values)
   } else {
-    this.set({ year, month, day })
+    this.set({ year: values.year, month: values.month, day: values.day })
   }
   return this
+}
+
+function isRealTime({ year, month, day, hour, minute, second, millisecond }) {
+  const lastDay = new Date(0)
+  lastDay.setUTCFullYear(year, month, 0)
+  return (
+    1 <= month &&
+    month <= 12 &&
+    1 <= day &&
+    day <= lastDay.getUTCDate() &&
+    minute < 60 &&
+    second < 60 &&
+    // 24:00 is the end of the day.
+    (hour < 24 || (hour === 24 && !minute && !second && !millisecond))
+  )
 }
 
 // -----------------------------------------------------------------------------

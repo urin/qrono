@@ -1161,3 +1161,46 @@ test('QronoDate comparison', () => {
     expect(target.isBetween(from, to)).toBe(expected)
   }
 })
+
+test('Construction from a string without separators', () => {
+  const cases: [string, string][] = [
+    ['20210930', '2021-09-30T00:00:00.000Z'],
+    ['20210930T1234', '2021-09-30T12:34:00.000Z'],
+    ['20210930 123456.789', '2021-09-30T12:34:56.789Z'],
+    ['2021-09-30T12:34:56:789', '2021-09-30T12:34:56.789Z'],
+    ['20210930T123456+0900', '2021-09-30T03:34:56.000Z'],
+    ['2021-09-30+09:00', '2021-09-29T15:00:00.000Z'],
+    ['0050/1/1 0:00Z', '0050-01-01T00:00:00.000Z'],
+  ]
+  for (const [input, expected] of cases) {
+    expect(qrono(input).toString(), input).toBe(expected)
+  }
+})
+
+test('Construction from a string that is not a real time throws', () => {
+  for (const localtime of [true, false]) {
+    qrono.context({ localtime, disambiguation: 'compatible' })
+    for (const input of [
+      '2021-02-29',
+      '2021-02-31',
+      '2021-04-31T12:34',
+      '2021-04-31T12:34Z',
+      '2021-00-10',
+      '2021-13-10',
+      '2021-09-00',
+      '2021-09-30T12',
+      '2021-09-30T123',
+      '2021-09-30T24:01',
+      '2021-09-30T12:60',
+      '2021-09-30T12:34:60',
+      '2021-09-30T12:34+24:00',
+      '2021-09-30T12:34+09:60',
+    ]) {
+      expect(() => qrono(input), input).toThrow(RangeError)
+    }
+    expect(qrono('2024-02-29').day(), 'leap day').toBe(29)
+    expect(qrono('2021-09-30T24:00').toArray().slice(0, 4)).toEqual([
+      2021, 10, 1, 0,
+    ])
+  }
+})
