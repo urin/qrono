@@ -7,7 +7,8 @@ import MockDate from 'mockdate'
 //                           local 2018-11-04 00:00–00:59 does not exist
 //   fall back   (overlap) : 2019-02-16 24:00 → 2019-02-16 23:00  (-02:00 → -03:00)
 //                           local 2019-02-16 23:00–23:59 occurs twice
-process.env.TZ = 'America/Sao_Paulo'
+const defaultZone = 'America/Sao_Paulo'
+process.env.TZ = defaultZone
 
 beforeEach(() => {
   MockDate.set(new Date())
@@ -17,6 +18,15 @@ beforeEach(() => {
 afterEach(() => {
   MockDate.reset()
 })
+
+function withTimeZone(zone: string, run: () => void) {
+  process.env.TZ = zone
+  try {
+    run()
+  } finally {
+    process.env.TZ = defaultZone
+  }
+}
 
 function dateText(date?: Date | number | string): string {
   const dateObject =
@@ -162,6 +172,12 @@ test('Context fields set to undefined count as omitted', () => {
   // Default context: undefined does not overwrite the current values.
   qrono.context({ localtime: undefined, disambiguation: undefined })
   expect(qrono.context()).toEqual({ localtime: true, disambiguation: 'later' })
+})
+
+test('An invalid date is in no DST', () => {
+  const time = qrono({ localtime: true }, new Date(NaN))
+  expect(time.isInDst()).toBe(false)
+  expect(time.hasOffsetChangeInYear()).toBe(false)
 })
 
 test('Parse fractional seconds shorter than three digits', () => {
@@ -1159,6 +1175,61 @@ test('QronoDate comparison', () => {
   ]
   for (const [target, from, to, expected] of between) {
     expect(target.isBetween(from, to)).toBe(expected)
+  }
+})
+
+test('Daylight saving time — isInDst across time zones', () => {
+  const cases: [string, string, boolean][] = [
+    // DST: 2024-03-10 02:00 – 2024-11-03 02:00
+    ['America/New_York', '2024-01-15 12:00', false],
+    ['America/New_York', '2024-03-10 01:59', false],
+    ['America/New_York', '2024-03-10 03:00', true],
+    ['America/New_York', '2024-07-04 12:00', true],
+    ['America/New_York', '2024-07-15 12:00', true],
+    ['America/New_York', '2024-11-03 00:59', true],
+    ['America/New_York', '2024-11-03 02:00', false],
+    ['America/New_York', '2024-12-31 12:00', false],
+    ['Europe/London', '2024-07-04 12:00', true],
+    ['Europe/London', '2024-12-04 12:00', false],
+    // Southern hemisphere: DST spans the turn of the year
+    ['Australia/Sydney', '2024-01-04 12:00', true],
+    ['Australia/Sydney', '2024-07-04 12:00', false],
+    ['Australia/Sydney', '2024-12-31 12:00', true],
+    // Standard time moved forward in 2011 and back in 2014, without DST
+    ['Europe/Moscow', '2010-07-04 12:00', true],
+    ['Europe/Moscow', '2012-07-04 12:00', false],
+    ['Europe/Moscow', '2014-07-04 12:00', false],
+    ['Asia/Tokyo', '2024-07-04 12:00', false],
+  ]
+  qrono.context({ localtime: true, disambiguation: 'compatible' })
+  for (const [zone, input, expected] of cases) {
+    withTimeZone(zone, () => {
+      expect(qrono(input).isInDst(), `${zone} ${input}`).toBe(expected)
+    })
+  }
+})
+
+test('Daylight saving time — hasOffsetChangeInYear across time zones', () => {
+  const cases: [string, number, boolean][] = [
+    ['America/New_York', 2024, true],
+    ['America/Sao_Paulo', 2019, true], // DST ended in February for good
+    ['America/Sao_Paulo', 2020, false],
+    ['Africa/Casablanca', 2024, true], // only during Ramadan, 03-10 – 04-14
+    ['America/Caracas', 2015, false],
+    ['America/Caracas', 2016, true], // standard time moved on 05-01
+    ['Asia/Tokyo', 2024, false],
+  ]
+  qrono.context({ localtime: true, disambiguation: 'compatible' })
+  for (const [zone, year, expected] of cases) {
+    withTimeZone(zone, () => {
+      // The answer is about the year, so every date in it gives the same one.
+      for (let month = 1; month <= 12; month++) {
+        const time = qrono(year, month, 20, 12)
+        expect(time.hasOffsetChangeInYear(), `${zone} ${time}`).toBe(expected)
+      }
+      expect(qrono(year, 1, 1).hasOffsetChangeInYear()).toBe(expected)
+      expect(qrono(year, 12, 31, 23, 59).hasOffsetChangeInYear()).toBe(expected)
+    })
   }
 })
 

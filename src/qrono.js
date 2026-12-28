@@ -14,6 +14,7 @@ import {
   millisecondsPerSecond,
   millisecondsPerMinute,
   millisecondsPerDay,
+  millisecondsPerWeek,
 } from './helpers.js'
 
 // -----------------------------------------------------------------------------
@@ -456,26 +457,34 @@ Qrono.prototype.isLeapYear = function () {
 }
 
 Qrono.prototype.hasOffsetChangeInYear = function () {
-  if (!this[internal].localtime) {
+  if (!this[internal].localtime || !this.valid()) {
     return false
   }
-  const currentOffset = this.offset()
-  return [3, 6, 9, 12]
-    .map(month => this.month(month).offset())
-    .some(offset => offset !== currentOffset)
+  // Look at every day, since a change can last only a few weeks (e.g. Ramadan in
+  // Morocco), and at the end of the last day.
+  const year = this.year()
+  const date = this.startOfYear().nativeDate()
+  const offset = date.getTimezoneOffset()
+  while (date.getFullYear() === year) {
+    if (date.getTimezoneOffset() !== offset) return true
+    date.setDate(date.getDate() + 1)
+  }
+  return new Date(date.getTime() - 1).getTimezoneOffset() !== offset
 }
 
 Qrono.prototype.isInDst = function () {
   if (!this[internal].localtime) return false
-  const offset = this.offset()
-  let past = false,
-    future = false
-  for (let i = 1; i <= 5; i += 2) {
-    if (this.month(-i).offset() < offset) past = true
-    if (this.month(i).offset() < offset) future = true
-    if (past && future) return true
+  // DST is ahead of the standard time both before and after it. Requiring both
+  // within a year tells it from a move of the standard time itself.
+  const offsetAt = time => -new Date(time).getTimezoneOffset()
+  const isAheadOf = direction => {
+    for (let week = 1; week <= 52; week++) {
+      const time = this + direction * week * millisecondsPerWeek
+      if (offsetAt(time) < this.offset()) return true
+    }
+    return false
   }
-  return false
+  return isAheadOf(-1) && isAheadOf(1)
 }
 
 Qrono.prototype.hasOffsetChangeInDay = function () {
