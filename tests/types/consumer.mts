@@ -20,3 +20,10 @@ d.isBetween(new Date(), new Date())
 t[Symbol.toPrimitive]
 // @ts-expect-error QronoDate has no Symbol.toPrimitive
 d[Symbol.toPrimitive]
+
+// A context can come first, with any value that is accepted without it.
+qrono({ localtime: true }, t)
+qrono.date({ localtime: true })
+qrono.date({ localtime: true }, 19000)
+qrono.date({ localtime: true }, t)
+qrono.date({ localtime: true }, 2022, 1, 8)

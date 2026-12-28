@@ -1122,6 +1122,40 @@ test('QronoDate basic', () => {
   expect(qrono.date('2020-01-01').hasOffsetChangeInYear()).toBe(false)
 })
 
+test('QronoDate — days do not depend on the time zone', () => {
+  // date, days since 1970-01-01, day of the year, ISO week
+  const cases: [string, number, number, number][] = [
+    ['1970-01-01', 0, 1, 1],
+    ['1969-12-31', -1, 365, 1],
+    ['2015-04-06', 16531, 96, 15],
+    ['2024-07-15', 19919, 197, 29],
+    ['2024-12-31', 20088, 366, 1],
+  ]
+  for (const zone of [
+    'America/New_York',
+    'Asia/Tokyo',
+    'Australia/Sydney',
+    'Europe/London',
+  ]) {
+    withTimeZone(zone, () => {
+      for (const localtime of [true, false]) {
+        qrono.context({ localtime, disambiguation: 'compatible' })
+        for (const [input, days, dayOfYear, week] of cases) {
+          const date = qrono.date(input)
+          const label = `${zone} ${localtime} ${input}`
+          expect(date.valueOf(), label).toBe(days)
+          expect(qrono.date(days).toString(), label).toBe(input)
+          expect(date.clone(days + 1).valueOf(), label).toBe(days + 1)
+          expect(date.dayOfYear(), label).toBe(dayOfYear)
+          expect(date.weekOfYear(), label).toBe(week)
+          expect(qrono(input).dayOfYear(), label).toBe(dayOfYear)
+          expect(qrono(input).weekOfYear(), label).toBe(week)
+        }
+      }
+    })
+  }
+})
+
 test('QronoDate — plus/minus across DST transition', () => {
   // QronoDate operates on calendar dates only, so DST gaps/overlaps do not affect day arithmetic
   expect(qrono.date('2018-11-03').plus({ day: 1 }).toString()).toBe(
@@ -1136,6 +1170,26 @@ test('QronoDate — plus/minus across DST transition', () => {
   expect(qrono.date('2019-02-17').minus({ day: 1 }).toString()).toBe(
     '2019-02-16'
   )
+})
+
+test('QronoDate — changing the date does not depend on the option', () => {
+  // Asia/Gaza skipped midnight on 2015-03-28, so that day starts at 01:00.
+  // On 2024-10-26, 01:00–01:59 occurs twice.
+  withTimeZone('Asia/Gaza', () => {
+    for (const disambiguation of [
+      'compatible',
+      'earlier',
+      'later',
+      'reject',
+    ] as const) {
+      qrono.context({ localtime: true, disambiguation })
+      const date = qrono.date('2015-03-28')
+      expect(date.clone('2024-10-26').toString()).toBe('2024-10-26')
+      expect(date.clone({ year: 2024, month: 10, day: 26 }).toString()).toBe(
+        '2024-10-26'
+      )
+    }
+  })
 })
 
 test('QronoDate — toDatetime on DST transition days', () => {
@@ -1293,6 +1347,22 @@ test('Construction from a string that is not a real time throws', () => {
   }
 })
 
+test('Construction with a context and another instance', () => {
+  const time = qrono('2021-09-30T12:34Z')
+  const local = qrono({ localtime: true }, time)
+  expect(local.toString()).toBe('2021-09-30T09:34:00.000-03:00')
+  // Fields that are not given come from the instance.
+  const strict = time.context({ disambiguation: 'reject' })
+  expect(qrono({ localtime: true }, strict).context()).toEqual({
+    localtime: true,
+    disambiguation: 'reject',
+  })
+  expect(qrono.date({ localtime: true }, time).toString()).toBe('2021-09-30')
+  expect(
+    qrono.date({ localtime: true }, qrono('2021-09-30T01:00Z')).toString()
+  ).toBe('2021-09-29')
+})
+
 test('Years outside 0000–9999 use the expanded format', () => {
   for (const localtime of [true, false]) {
     qrono.context({ localtime, disambiguation: 'compatible' })
@@ -1337,4 +1407,47 @@ test('Daylight saving time — startOfMonth when midnight is skipped', () => {
       expect(time.toDate().startOfMonth().toString()).toBe('2017-10-01')
     }
   })
+})
+
+test('QronoDate — keeps the context it was made with', () => {
+  const context = { localtime: true, disambiguation: 'reject' } as const
+  // The default context is UTC here.
+  withTimeZone('America/New_York', () => {
+    const date = qrono(context, '2021-03-14 12:00').toDate()
+    for (const same of [
+      date,
+      date.clone(),
+      date.month(3),
+      date.plus(0),
+      date.startOfMonth().day(14),
+    ]) {
+      expect(same.toDatetime().context()).toEqual(context)
+      expect(same.toDatetime().toString()).toBe('2021-03-14T00:00:00.000-05:00')
+      expect(same.minutesInDay()).toBe(23 * 60)
+      expect(same.hasOffsetChangeInDay()).toBe(true)
+      expect(same.hasOffsetChangeInYear()).toBe(true)
+    }
+  })
+})
+
+test('QronoDate — a time that is given does not need disambiguation', () => {
+  for (const disambiguation of [
+    'compatible',
+    'earlier',
+    'later',
+    'reject',
+  ] as const) {
+    qrono.context({ localtime: true, disambiguation })
+    expect(qrono.date('2018-11-04 00:30').toString()).toBe('2018-11-04')
+    expect(qrono.date('2019-02-16 23:30').toString()).toBe('2019-02-16')
+  }
+})
+
+test('QronoDate — a context before a day count', () => {
+  for (const localtime of [true, false]) {
+    const date = qrono.date({ localtime }, 19000)
+    expect(date.toString()).toBe('2022-01-08')
+    expect(date.toDatetime().context().localtime).toBe(localtime)
+    expect(qrono.date({ localtime }, 2022, 1, 8).valueOf()).toBe(19000)
+  }
 })

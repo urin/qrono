@@ -96,8 +96,14 @@ function Qrono(...args) {
     self.nativeDate = source.nativeDate()
     self.context(source.context())
   }
-  if (isObject(args[0]) && !hasDatetimeField(args[0])) {
-    self.context(args.shift())
+  if (isContext(args[0])) {
+    const context = args.shift()
+    if (args[0] instanceof Qrono) {
+      const source = args.shift()
+      self.nativeDate = source.nativeDate()
+      self.context(source.context())
+    }
+    self.context(context)
   }
   const first = args[0]
   const second = args[1]
@@ -145,6 +151,10 @@ function Qrono(...args) {
 // -----------------------------------------------------------------------------
 // Private methods
 // -----------------------------------------------------------------------------
+function isContext(arg) {
+  return isObject(arg) && !hasDatetimeField(arg)
+}
+
 function valid() {
   return isValidDate(this.nativeDate)
 }
@@ -517,7 +527,7 @@ Qrono.prototype.daysInYear = function () {
 }
 
 Qrono.prototype.weeksInYear = function () {
-  const endOfYear = this.toDate({ month: 12, day: 31 })
+  const endOfYear = this.toDate().endOfYear()
   const endOfLastYear = endOfYear.minus({ year: 1 })
   if (
     endOfYear.dayOfWeek() === thursday ||
@@ -688,23 +698,35 @@ function QronoDate(...args) {
   }
   const self = { datetime: null }
   this[internalDate] = self
-  let source = null
-  if (args[0] instanceof QronoDate) {
-    source = args.shift().toDatetime()
-  } else if (args[0] instanceof Qrono) {
-    source = args.shift()
+  const isSource = arg => arg instanceof QronoDate || arg instanceof Qrono
+  let source = isSource(args[0]) ? args.shift() : null
+  let override = {}
+  if (isContext(args[0])) {
+    override = args.shift()
+    source = isSource(args[0]) ? args.shift() : source
+  }
+  if (source instanceof QronoDate) {
+    source = source[internalDate].datetime
   }
   const first = args[0]
   const second = args[1]
   if (Number.isFinite(first) && !Number.isFinite(second)) {
-    args[0] = Math.floor(first) * millisecondsPerDay
+    const utc = new Date(Math.floor(first) * millisecondsPerDay)
+    args[0] = {
+      year: utc.getUTCFullYear(),
+      month: utc.getUTCMonth() + 1,
+      day: utc.getUTCDate(),
+    }
   }
-  if (source) {
-    source = source.clone(...args)
-  } else {
-    source = qrono(...args)
-  }
-  self.datetime = source.startOfDay()
+  const context = (source ?? qrono()).context(override).context()
+  // A date has no time to disambiguate, so the option must not affect the date.
+  self.datetime = qrono(
+    { ...context, disambiguation: 'compatible' },
+    ...(source ? [source] : []),
+    ...args
+  )
+    .startOfDay()
+    .context(context)
   return this
 }
 
@@ -713,7 +735,9 @@ QronoDate.prototype.toString = function () {
 }
 
 QronoDate.prototype.valueOf = function () {
-  return this[internalDate].datetime / millisecondsPerDay
+  // Count calendar days. Local midnight is not a whole number of days in UTC.
+  const [year, month, day] = this.toArray()
+  return new Date(0).setUTCFullYear(year, month - 1, day) / millisecondsPerDay
 }
 
 QronoDate.prototype.valid = function () {
@@ -725,7 +749,7 @@ QronoDate.prototype.clone = function (...args) {
 }
 
 QronoDate.prototype.toDatetime = function () {
-  return qrono(this[internalDate].datetime.toArray())
+  return this[internalDate].datetime
 }
 
 QronoDate.prototype.toObject = function () {
@@ -749,7 +773,7 @@ for (const name of ['Year', 'Month']) {
 for (const field of ['year', 'month', 'day']) {
   QronoDate.prototype[field] = function (value) {
     if (given(value)) {
-      return new QronoDate(this[internalDate].datetime[field](value))
+      return this.clone({ [field]: value })
     }
     return this[internalDate].datetime[field]()
   }
@@ -763,21 +787,12 @@ for (const method of [
   'daysInMonth',
   'daysInYear',
   'weeksInYear',
-]) {
-  QronoDate.prototype[method] = function () {
-    return this[internalDate].datetime[method]()
-  }
-}
-for (const method of [
   'minutesInDay',
   'hasOffsetChangeInYear',
   'hasOffsetChangeInDay',
 ]) {
   QronoDate.prototype[method] = function () {
-    return qrono(
-      { disambiguation: 'later' },
-      this[internalDate].datetime.toArray().slice(0, 3)
-    )[method]()
+    return this[internalDate].datetime[method]()
   }
 }
 

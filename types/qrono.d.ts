@@ -206,6 +206,32 @@ declare namespace qrono {
   export function date(year: number, month: number, day?: number): QronoDate
 
   /**
+   * Creates a new QronoDate instance with a specific context.
+   * @param context - The context to initialize the QronoDate instance with.
+   * @param date - Any value accepted without a context. A single number is a day count since the Unix epoch.
+   * @returns A new QronoDate instance.
+   */
+  export function date(
+    context: Context,
+    date?: Date | number | string | Qrono | DateTuple | DateFields
+  ): QronoDate
+
+  /**
+   * Creates a new QronoDate instance with a specific context.
+   * @param context - The context to initialize the QronoDate instance with.
+   * @param year
+   * @param month
+   * @param day
+   * @returns A new QronoDate instance.
+   */
+  export function date(
+    context: Context,
+    year: number,
+    month: number,
+    day?: number
+  ): QronoDate
+
+  /**
    * Returns the current global context.
    */
   export function context(): ResolvedContext
@@ -699,7 +725,7 @@ declare namespace qrono {
     toArray(): [number, number, number]
 
     /**
-     * Returns the Qrono instance of the QronoDate instance.
+     * Returns the Qrono instance at the start of the day, with the same context.
      */
     toDatetime(): Qrono
 

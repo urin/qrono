@@ -139,6 +139,12 @@ qrono.date([2024, 1, 15])
 
 // From object
 qrono.date({ year: 2024, month: 1, day: 15 })
+
+// From days since UNIX epoch
+qrono.date(19737)
+
+// With context options (context as first argument)
+qrono.date({ localtime: true }, '2024-01-15')
 ```
 
 ## Conversion {#conversion}
@@ -204,7 +210,8 @@ time.toDate()  // QronoDate instance
 
 ### toDatetime() {#todatetime}
 
-Converts a `QronoDate` to a `Qrono` datetime at midnight.
+Converts a `QronoDate` to a `Qrono` datetime at the start of the day.
+The context of the `QronoDate` is kept.
 
 ```javascript
 qrono.date('2024-06-15').toDatetime().toString()
