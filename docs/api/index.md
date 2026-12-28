@@ -238,6 +238,13 @@ qrono.sunday    // 7
 
 All component methods work as both getters (no argument) and setters (with argument). Setters return a new instance (immutable).
 
+A setter changes only its own component, and a day that the month does not have carries over to the next month. To stay within the month, use [plus()](#plus) or [minus()](#minus).
+
+```javascript
+qrono('2024-01-31').month(2)           // 2024-03-02
+qrono('2024-01-31').plus({ month: 1 }) // 2024-02-29
+```
+
 ### year() {#year}
 
 ```javascript
@@ -323,6 +330,7 @@ qrono.context({ localtime: true, disambiguation: 'earlier' })
   | `'reject'`                 | Throws `RangeError`     | Throws `RangeError`     |
 
   A date without a time always means the start of that day, whichever option is set.
+  The option applies when a local time is given to a factory, `clone()`, or a setter. [plus()](#plus) and [minus()](#minus) always behave like `'compatible'`.
 
 ### context() {#context}
 
@@ -351,8 +359,19 @@ tomorrow - today === 1
 
 Add time to the date.  
 In operations using Object, `year`, `month`, and `day` are calculated _literally_.  
-For example, adding one month at the end of a month results in the end of the following month.  
+If the resulting month does not have that day, the last day of the month is used. For example, adding one month to January 31 results in the last day of February.  
 `hour`, `minute`, `second`, and `millisecond` are treated as a duration in calculations.
+
+In local time, adding `year`, `month`, or `day` keeps the time of day. If that time falls in a DST gap or overlap on the new date, it is resolved like `'compatible'`, whichever `disambiguation` is set. To apply the option, use a setter instead.
+
+```javascript
+// In New York, 02:30 does not exist on 2024-03-10.
+const time = qrono({ localtime: true, disambiguation: 'reject' }, '2024-03-09T02:30')
+time.plus({ day: 1 }) // 2024-03-10T03:30-04:00
+time.day(10)          // throws RangeError
+```
+
+Examples:
 
 ```javascript
 time.plus({ month: 2, day: 15 })
@@ -372,8 +391,10 @@ qrono.date('2024-01-01').plus({ year: 1 })  // same object form
 
 Subtract time from the date.  
 In operations using Object, `year`, `month`, and `day` are calculated _literally_.  
-For example, subtracting `{ month: 1 }` from July 31 results in June 30.  
+If the resulting month does not have that day, the last day of the month is used. For example, subtracting `{ month: 1 }` from July 31 results in June 30.  
 `hour`, `minute`, `second`, and `millisecond` are treated as a duration in calculations.
+
+DST gaps and overlaps are handled in the same way as in [plus()](#plus).
 
 ```javascript
 time.minus({ year: 1 })
