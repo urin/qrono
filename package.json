@@ -56,7 +56,7 @@
     "docs:dev": "vitepress dev docs",
     "docs:build": "vitepress build docs",
     "docs:preview": "vitepress preview docs",
-    "check:types": "tsc --noEmit -p tests/types/tsconfig.json && npx -y @arethetypeswrong/cli --pack . && npx -y publint"
+    "check:types": "tsc && tsc -p tests/types/tsconfig.json && npx -y @arethetypeswrong/cli --pack . && npx -y publint"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.4.4",

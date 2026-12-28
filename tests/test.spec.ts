@@ -1373,7 +1373,7 @@ test('Invalid arguments throw', () => {
     // Construction
     ['no time field', () => qrono({}, {} as never), RangeError],
     ['fraction in fields', () => qrono([2024, 1.5]), RangeError],
-    ['8 fields', () => qrono([2024, 1, 1, 0, 0, 0, 0, 0]), RangeError],
+    ['8 fields', () => qrono([2024, 1, 1, 0, 0, 0, 0, 0] as never), RangeError],
     ['boolean', () => qrono(true as never), TypeError],
     // Parsing
     ['not a date', () => qrono('tomorrow'), RangeError],
@@ -1382,15 +1382,23 @@ test('Invalid arguments throw', () => {
     // Qrono arithmetic
     ['plus no time field', () => time.plus({}), RangeError],
     ['plus fraction', () => time.plus([1, 1.5]), RangeError],
-    ['plus 8 fields', () => time.plus([0, 0, 0, 0, 0, 0, 0, 1]), RangeError],
+    [
+      'plus 8 fields',
+      () => time.plus([0, 0, 0, 0, 0, 0, 0, 1] as never),
+      RangeError,
+    ],
     ['plus string', () => time.plus('1' as never), TypeError],
     // QronoDate arithmetic
     [
       'date plus 4 numbers',
-      () => date.plus(...([1, 1, 1, 1] as [number])),
+      () => date.plus(...([1, 1, 1, 1] as unknown as [number])),
       RangeError,
     ],
-    ['date plus 4 elements', () => date.plus([1, 1, 1, 1]), RangeError],
+    [
+      'date plus 4 elements',
+      () => date.plus([1, 1, 1, 1] as never),
+      RangeError,
+    ],
     ['date plus string', () => date.plus('1' as never), TypeError],
   ]
   for (const [name, call, error] of cases) {
