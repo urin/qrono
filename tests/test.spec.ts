@@ -879,6 +879,36 @@ test('Daylight saving time — startOfHour in OVERLAP', () => {
   expect(startHourOverlapStd.toString()).toBe('2019-02-16T23:00:00.000-03:00')
 })
 
+test('Daylight saving time — startOfHour/Minute/Second keep the side of OVERLAP', () => {
+  // Both passes of 23:30:15.005, as timestamps so that there is no ambiguity
+  const first = Date.parse('2019-02-16T23:30:15.005-02:00')
+  const second = Date.parse('2019-02-16T23:30:15.005-03:00')
+
+  for (const disambiguation of [
+    'compatible',
+    'earlier',
+    'later',
+    'reject',
+  ] as const) {
+    qrono.context({ localtime: true, disambiguation })
+    for (const [timestamp, offset] of [
+      [first, '-02:00'],
+      [second, '-03:00'],
+    ] as const) {
+      const time = qrono(timestamp)
+      expect(time.startOfHour().toString()).toBe(
+        `2019-02-16T23:00:00.000${offset}`
+      )
+      expect(time.startOfMinute().toString()).toBe(
+        `2019-02-16T23:30:00.000${offset}`
+      )
+      expect(time.startOfSecond().toString()).toBe(
+        `2019-02-16T23:30:15.000${offset}`
+      )
+    }
+  }
+})
+
 // ---------------------------------------------------------------------------
 // plus / minus — result lands inside GAP or OVERLAP
 // ---------------------------------------------------------------------------

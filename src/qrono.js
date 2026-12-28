@@ -11,6 +11,7 @@ import {
   daysPerWeek,
   minutesPerDay,
   minutesPerHour,
+  millisecondsPerSecond,
   millisecondsPerMinute,
   millisecondsPerDay,
 } from './helpers.js'
@@ -499,9 +500,6 @@ Qrono.prototype.weeksInYear = function () {
 for (const [name, cloneArg] of [
   ['Year', { month: 1, day: 1, hour: 0, minute: 0, second: 0, millisecond: 0 }],
   ['Month', { day: 1, hour: 0, minute: 0, second: 0, millisecond: 0 }],
-  ['Hour', { minute: 0, second: 0, millisecond: 0 }],
-  ['Minute', { second: 0, millisecond: 0 }],
-  ['Second', { millisecond: 0 }],
 ]) {
   Qrono.prototype[`startOf${name}`] = function () {
     return this.clone(cloneArg)
@@ -514,6 +512,26 @@ Qrono.prototype.startOfDay = function () {
     { hour: 0, minute: 0, second: 0, millisecond: 0 }
   ).valueOf()
   return this.clone(timestamp)
+}
+
+// Hours and smaller units are subtracted from the instant itself. Resolving the
+// local time again could pick the other side of a DST overlap.
+Qrono.prototype.startOfHour = function () {
+  const start = this.startOfMinute()
+  const result = start.clone(start - start.minute() * millisecondsPerMinute)
+  // A transition within the hour (e.g. 30 minutes on Lord Howe Island)
+  return result.minute() === 0
+    ? result
+    : this.clone({ minute: 0, second: 0, millisecond: 0 })
+}
+
+Qrono.prototype.startOfMinute = function () {
+  const start = this.startOfSecond()
+  return start.clone(start - start.second() * millisecondsPerSecond)
+}
+
+Qrono.prototype.startOfSecond = function () {
+  return this.clone(this - this.millisecond())
 }
 
 function implementComparison(prototype) {
