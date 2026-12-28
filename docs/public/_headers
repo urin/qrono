@@ -25,6 +25,9 @@
 /api/index.html
   Link: </api.md>; rel="alternate"; type="text/markdown"; title="Markdown"
 
+/projects.html
+  Link: </projects.md>; rel="alternate"; type="text/markdown"; title="Markdown"
+
 /.well-known/api-catalog
   Content-Type: application/linkset+json
   Access-Control-Allow-Origin: *

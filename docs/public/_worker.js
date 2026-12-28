@@ -7,6 +7,8 @@ const markdownRoutes = new Map([
   ['/comparison.html', '/comparison.md'],
   ['/api/', '/api.md'],
   ['/api/index.html', '/api.md'],
+  ['/projects', '/projects.md'],
+  ['/projects.html', '/projects.md'],
 ])
 
 const contentTypes = new Map([
