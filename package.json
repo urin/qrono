@@ -40,7 +40,7 @@
     "./package.json": "./package.json"
   },
   "unpkg": "dist/qrono.min.js",
-  "jsdeliver": "dist/qrono.min.js",
+  "jsdelivr": "dist/qrono.min.js",
   "types": "types/qrono.d.ts",
   "scripts": {
     "prepare": "node scripts/prepare-husky.js && npm run check:fix && npm run build",
