@@ -192,20 +192,23 @@ function set(values) {
     this.nativeDate = newDate
     return this
   }
-  const dateOnly = !has(values, 'hour', 'minute', 'second', 'millisecond')
-  const disambig = dateOnly ? 'later' : this.disambiguation
-  const baseDate = this.nativeDate ?? new Date(0, 0) // 1900-01-01T00:00:00.000Z
+  const baseDate = this.nativeDate ?? new Date(0, 0) // 1900-01-01T00:00:00.000
   const newDate = new Date(initialSafeDate.getTime())
   const requested = {
     year: args.year ?? baseDate.getFullYear(),
     month: args.month ?? baseDate.getMonth(),
     day: args.day ?? baseDate.getDate(),
-    hour: args.hour ?? (dateOnly ? 0 : baseDate.getHours()),
-    minute: args.minute ?? (dateOnly ? 0 : baseDate.getMinutes()),
-    second: args.second ?? (dateOnly ? 0 : baseDate.getSeconds()),
-    millisecond:
-      args.millisecond ?? (dateOnly ? 0 : baseDate.getMilliseconds()),
+    hour: args.hour ?? baseDate.getHours(),
+    minute: args.minute ?? baseDate.getMinutes(),
+    second: args.second ?? baseDate.getSeconds(),
+    millisecond: args.millisecond ?? baseDate.getMilliseconds(),
   }
+  // Midnight that nobody asked for means the start of the day: the first midnight,
+  // or the first time after it if midnight is skipped.
+  const isStartOfDay = ['hour', 'minute', 'second', 'millisecond'].every(
+    key => !given(values[key]) && !requested[key]
+  )
+  const disambig = isStartOfDay ? 'compatible' : this.disambiguation
   newDate.setFullYear(requested.year, requested.month, requested.day)
   newDate.setHours(
     requested.hour,

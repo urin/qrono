@@ -251,6 +251,8 @@ declare namespace qrono {
    * - `'earlier'`:    Gap or overlap → the earlier (standard-time / pre-transition) instant.
    * - `'later'`:      Gap or overlap → the later (DST side / post-transition) instant.
    * - `'reject'`:     Throws `RangeError` if the time falls in a gap or overlap.
+   *
+   * A date without a time always means the start of that day, whichever option is set.
    */
   export type Disambiguation = 'compatible' | 'earlier' | 'later' | 'reject'
 

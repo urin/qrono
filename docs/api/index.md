@@ -322,6 +322,8 @@ qrono.context({ localtime: true, disambiguation: 'earlier' })
   | `'later'`                  | Later (DST side)        | Later (standard side)   |
   | `'reject'`                 | Throws `RangeError`     | Throws `RangeError`     |
 
+  A date without a time always means the start of that day, whichever option is set.
+
 ### context() {#context}
 
 Get or set context options.

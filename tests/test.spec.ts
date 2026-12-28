@@ -911,6 +911,58 @@ test('Daylight saving time — startOfDay on OVERLAP day', () => {
   expect(startNext.toString()).toBe('2019-02-17T00:00:00.000-03:00')
 })
 
+test('Daylight saving time — the day starts at the first of two midnights', () => {
+  // America/Havana 2019-11-03: 01:00 → 00:00 (-04:00 → -05:00), so 00:00–00:59 occurs twice
+  withTimeZone('America/Havana', () => {
+    for (const disambiguation of [
+      'compatible',
+      'earlier',
+      'later',
+      'reject',
+    ] as const) {
+      qrono.context({ localtime: true, disambiguation })
+      const noon = qrono('2019-11-03 12:00')
+      const midnight = '2019-11-03T00:00:00.000-04:00'
+      expect(noon.startOfDay().toString()).toBe(midnight)
+      expect(noon.minutesInDay()).toBe(1500)
+      expect(qrono('2019-11-03').toString()).toBe(midnight)
+      expect(qrono.date('2019-11-03').toDatetime().toString()).toBe(midnight)
+      expect(qrono.date('2019-11-03').minutesInDay()).toBe(1500)
+    }
+  })
+})
+
+test('Daylight saving time — a date without a time starts the day', () => {
+  // Midnight is skipped on 2018-11-04. The option applies only to a given time.
+  const start = '2018-11-04T01:00:00.000-02:00'
+  for (const disambiguation of [
+    'compatible',
+    'earlier',
+    'later',
+    'reject',
+  ] as const) {
+    qrono.context({ localtime: true, disambiguation })
+    expect(qrono(2018, 11, 4).toString()).toBe(start)
+    expect(qrono([2018, 11, 4]).toString()).toBe(start)
+    expect(qrono({ year: 2018, month: 11, day: 4 }).toString()).toBe(start)
+    expect(qrono('2018-11-04').toString()).toBe(start)
+    expect(qrono.date(2018, 11, 4).toString()).toBe('2018-11-04')
+    expect(qrono.date([2018, 11, 4]).toString()).toBe('2018-11-04')
+    expect(qrono.date('2021-09-30').clone(2018, 11, 4).toString()).toBe(
+      '2018-11-04'
+    )
+  }
+
+  // A given time, or one kept from the source instance, still follows the option.
+  expect(() => qrono(2018, 11, 4, 0)).toThrow(RangeError)
+  expect(() => qrono('2021-09-30 00:30').clone(2018, 11, 4)).toThrow(RangeError)
+  qrono.context({ disambiguation: 'earlier' })
+  expect(qrono(2018, 11, 4, 0).toString()).toBe('2018-11-03T23:00:00.000-03:00')
+  expect(qrono('2021-09-30 12:34').clone(2018, 11, 5).toString()).toBe(
+    '2018-11-05T12:34:00.000-02:00'
+  )
+})
+
 test('Daylight saving time — startOfHour in GAP', () => {
   qrono.context({ localtime: true, disambiguation: 'later' })
 
@@ -1052,6 +1104,35 @@ test('Daylight saving time — plus/minus crossing DST boundary (wall clock)', (
 // ---------------------------------------------------------------------------
 // Field setters (hour, minute) — result lands inside GAP or OVERLAP
 // ---------------------------------------------------------------------------
+
+test('Changing the date keeps the time of day', () => {
+  for (const localtime of [true, false]) {
+    qrono.context({ localtime, disambiguation: 'compatible' })
+    const time = qrono('2021-09-30 12:34:56.789')
+    const changes: [ReturnType<typeof qrono>, number[]][] = [
+      [time.year(2024), [2024, 9, 30]],
+      [time.month(12), [2021, 12, 30]],
+      [time.day(1), [2021, 9, 1]],
+      [time.clone({ month: 12, day: 25 }), [2021, 12, 25]],
+      [time.clone(2024, 1, 2), [2024, 1, 2]],
+    ]
+    for (const [changed, date] of changes) {
+      expect(changed.toArray()).toEqual([...date, 12, 34, 56, 789])
+    }
+  }
+})
+
+test('Daylight saving time — changing the date to a GAP day', () => {
+  // The time that is kept can fall in the gap, so the option applies to it.
+  qrono.context({ localtime: true, disambiguation: 'later' })
+  expect(qrono('2018-11-03 00:30').day(4).toString()).toBe(
+    '2018-11-04T01:30:00.000-02:00'
+  )
+  qrono.context({ disambiguation: 'earlier' })
+  expect(qrono('2018-11-03 00:30').day(4).toString()).toBe(
+    '2018-11-03T23:30:00.000-03:00'
+  )
+})
 
 test('Daylight saving time — field setter result lands in GAP', () => {
   qrono.context({ localtime: true, disambiguation: 'later' })
