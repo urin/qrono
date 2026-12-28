@@ -232,8 +232,8 @@ function set(self, values) {
 }
 
 const parsePattern = new RegExp(
-  // yyyy[[-|/]MM[[-|/]DD]]
-  '^(\\d{4})(?:([-/]\\d\\d?|\\d\\d)([-/]\\d\\d?|\\d\\d)?)?' +
+  // (yyyy|(+|-)yyyyyy)[[-|/]MM[[-|/]DD]], where the year 0 has no minus sign
+  '^(?!-0{6})(\\d{4}|[-+]\\d{6})(?:([-/]\\d\\d?|\\d\\d)([-/]\\d\\d?|\\d\\d)?)?' +
     // [(T| )HH[:]mm[[:]ss[(.|:)SSS]]]
     '(?:[T\\s](\\d\\d?(?=:)|\\d\\d)(:\\d\\d?|\\d\\d)' +
     '(?:(:\\d\\d?|\\d\\d)(?:[.:](\\d{1,3})\\d*)?)?)?' +
@@ -247,7 +247,7 @@ function parse(self, str) {
   const number = (index, defaultValue) =>
     given(matched[index]) ? +matched[index].replace(/\D/, '') : defaultValue
   const fields = [
-    number(1),
+    +matched[1],
     number(2, 1),
     number(3, 1),
     number(4, 0),
@@ -262,7 +262,7 @@ function parse(self, str) {
     throw RangeError(
       `Failed to parse '${str}'.` +
         ' Should be a real time in the format of' +
-        ' yyyy[[-|/]MM[[-|/]DD]][(T| )HH[:]mm[[:]ss[(.|:)SSS]]][Z|(+|-)hh[:]mm]'
+        ' (yyyy|(+|-)yyyyyy)[[-|/]MM[[-|/]DD]][(T| )HH[:]mm[[:]ss[(.|:)SSS]]][Z|(+|-)hh[:]mm]'
     )
   }
   const sign = matched[8]

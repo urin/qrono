@@ -1732,6 +1732,34 @@ test('Month 0 is December of the previous year', () => {
   }
 })
 
+test('Parse the expanded years that toString() returns', () => {
+  for (const localtime of [true, false]) {
+    qrono.context({ localtime, disambiguation: 'compatible' })
+    for (const year of [-200000, -1, 0, 24, 9999, 10000, 12024, 200000]) {
+      const time = qrono(year, 2, 3, 4, 5, 6, 7)
+      // Old local offsets have seconds, which the text does not keep.
+      if (!localtime || year > 2000) {
+        expect(+qrono(time.toString())).toBe(+time)
+      }
+      const date = time.toDate()
+      expect(+qrono.date(date.toString())).toBe(+date)
+    }
+  }
+  qrono.context({ localtime: false })
+  expect(qrono('+0120240203').toString()).toBe('+012024-02-03T00:00:00.000Z')
+  expect(qrono('+002024').toString()).toBe('2024-01-01T00:00:00.000Z')
+  for (const text of [
+    '-000000-01-01',
+    '+12024-01-01',
+    '12024-01-01',
+    '+2024-01-01',
+    '+012024-02-30',
+    '+999999-01-01',
+  ]) {
+    expect(() => qrono(text), text).toThrow(RangeError)
+  }
+})
+
 test('Years outside 0000–9999 use the expanded format', () => {
   for (const localtime of [true, false]) {
     qrono.context({ localtime, disambiguation: 'compatible' })
