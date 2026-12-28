@@ -37,7 +37,7 @@ const defaultContext = {
 Qrono.context = function (context) {
   if (given(context)) {
     for (const key of fields(defaultContext)) {
-      if (!has(context, key)) {
+      if (!given(context[key])) {
         continue
       }
       defaultContext[key] = context[key]
@@ -151,8 +151,8 @@ function context(arg) {
   if (!arg) {
     return { localtime: this.localtime, disambiguation: this.disambiguation }
   }
-  if ('localtime' in arg) this.localtime = arg.localtime
-  if ('disambiguation' in arg) this.disambiguation = arg.disambiguation
+  if (given(arg.localtime)) this.localtime = arg.localtime
+  if (given(arg.disambiguation)) this.disambiguation = arg.disambiguation
   return this
 }
 

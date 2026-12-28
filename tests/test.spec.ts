@@ -144,6 +144,26 @@ test('Accessor', () => {
   ).toBe(true)
 })
 
+test('Context fields set to undefined count as omitted', () => {
+  // Per instance: the default context stays in effect.
+  qrono.context({ localtime: true, disambiguation: 'later' })
+  const time = qrono(
+    { localtime: undefined, disambiguation: undefined },
+    '2021-09-30 12:34'
+  )
+  expect(time.context()).toEqual({ localtime: true, disambiguation: 'later' })
+  expect(time.context({ localtime: undefined }).context()).toEqual({
+    localtime: true,
+    disambiguation: 'later',
+  })
+  // false is a value, not an omission.
+  expect(time.context({ localtime: false }).context().localtime).toBe(false)
+
+  // Default context: undefined does not overwrite the current values.
+  qrono.context({ localtime: undefined, disambiguation: undefined })
+  expect(qrono.context()).toEqual({ localtime: true, disambiguation: 'later' })
+})
+
 test('Parse fractional seconds shorter than three digits', () => {
   // Fractions are decimal digits of a second: '.5' is 500 ms, not 5 ms.
   expect(qrono('2021-09-30 12:34:56.5').millisecond()).toBe(500)
