@@ -32,18 +32,8 @@ export function has(object, ...keys) {
   return keys.flat().some(object.hasOwnProperty, object)
 }
 
-export function fields(object) {
-  return Object.entries(object)
-    .filter(([, value]) => !isFunction(value))
-    .map(([key]) => key)
-}
-
 export function given(arg) {
   return arg !== undefined
-}
-
-export function isFunction(a) {
-  return a instanceof Function
 }
 
 export function isString(a) {

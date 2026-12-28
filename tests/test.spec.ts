@@ -191,6 +191,25 @@ test('Start of units on an invalid date stay invalid', () => {
   expect(qrono.date(invalid).valid()).toBe(false)
 })
 
+test('Getters of an invalid date', () => {
+  for (const localtime of [true, false]) {
+    const time = qrono({ localtime }, new Date(NaN))
+    for (const target of [time, time.toDate()]) {
+      expect(target.valueOf()).toBe(NaN)
+      expect(target.year()).toBe(NaN)
+      expect(target.dayOfWeek()).toBe(NaN)
+      expect(target.dayOfYear()).toBe(NaN)
+      expect(target.weekOfYear()).toBe(NaN)
+      expect(target.yearOfWeek()).toBe(NaN)
+      expect(target.weeksInYear()).toBe(NaN)
+      expect(target.daysInMonth()).toBe(NaN)
+    }
+  }
+  const local = qrono({ localtime: true }, new Date(NaN))
+  expect(local.toString()).toBe('Invalid Date')
+  expect(local.toDate().toString()).toBe('Invalid Date')
+})
+
 test('An invalid date is in no DST', () => {
   const time = qrono({ localtime: true }, new Date(NaN))
   expect(time.isInDst()).toBe(false)
@@ -1394,6 +1413,8 @@ test('Invalid arguments throw', () => {
       () => date.plus(...([1, 1, 1, 1] as unknown as [number])),
       RangeError,
     ],
+    ['date plus no time field', () => date.plus({}), RangeError],
+    ['date plus fraction', () => date.plus([1, 1.5]), RangeError],
     [
       'date plus 4 elements',
       () => date.plus([1, 1, 1, 1] as never),
@@ -1621,6 +1642,8 @@ test('Construction from a string that is not a real time throws', () => {
       '2021-09-30T12',
       '2021-09-30T123',
       '2021-09-30T24:01',
+      '2021-13-01T24:00',
+      '2021-02-31T24:00',
       '2021-09-30T12:60',
       '2021-09-30T12:34:60',
       '2021-09-30T12:34+24:00',

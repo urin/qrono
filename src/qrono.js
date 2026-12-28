@@ -1,8 +1,6 @@
 /* @ts-self-types="../types/qrono.d.ts" */
 import {
-  has,
   given,
-  fields,
   isObject,
   isString,
   isValidDate,
@@ -37,12 +35,7 @@ const defaultContext = {
 
 Qrono.context = function (context) {
   if (given(context)) {
-    for (const key of fields(defaultContext)) {
-      if (!given(context[key])) {
-        continue
-      }
-      defaultContext[key] = context[key]
-    }
+    Object.assign(defaultContext, mergeContext(defaultContext, context))
     return this
   }
   return { ...defaultContext }
@@ -75,200 +68,162 @@ function Qrono(...args) {
   if (!new.target) {
     return new Qrono(...args)
   }
+  const { source, context } = takeSource(args, Qrono)
   const self = {
-    // properties
-    nativeDate: null,
-    localtime: false,
-    disambiguation: 'compatible',
-    // methods
-    set,
-    parse,
-    valid,
-    context,
-    getNative,
+    nativeDate: source ? source.nativeDate() : null,
+    ...mergeContext(source ? source.context() : defaultContext, context),
   }
   this[internal] = self
-
-  // Construction
-  self.context(defaultContext)
-  if (args[0] instanceof Qrono) {
-    const source = args.shift()
-    self.nativeDate = source.nativeDate()
-    self.context(source.context())
-  }
-  if (isContext(args[0])) {
-    const context = args.shift()
-    if (args[0] instanceof Qrono) {
-      const source = args.shift()
-      self.nativeDate = source.nativeDate()
-      self.context(source.context())
-    }
-    self.context(context)
-  }
   const first = args[0]
-  const second = args[1]
   if (first == null) {
     // NOTE dist is not transpiled, so avoid `??=` which Node.js 14 cannot parse.
     self.nativeDate = self.nativeDate ?? new Date()
   } else if (first instanceof Date) {
     self.nativeDate = new Date(first.getTime())
   } else if (isString(first)) {
-    self.parse(first)
-  } else if (isObject(first)) {
-    if (!hasDatetimeField(first)) {
-      throw RangeError(
-        'Missing time field' +
-          ' (year, minute, day, hour, minute, second or millisecond)'
-      )
-    }
-    self.set(first)
-  } else if (Number.isFinite(first) && !Number.isFinite(second)) {
+    parse(self, first)
+  } else if (isSingleNumber(args)) {
     self.nativeDate = new Date(first)
-  } else if (Number.isFinite(first) || Array.isArray(first)) {
-    const flat = args.flat()
-    const values = flat.filter(v => Number.isSafeInteger(v))
-    if (values.length !== flat.length) {
-      throw RangeError('Should be safe integers')
-    }
-    if (values.length > 7) {
-      throw RangeError('Too many numbers')
-    }
-    self.set({
-      year: values[0],
-      month: values[1],
-      day: values[2],
-      hour: values[3],
-      minute: values[4],
-      second: values[5],
-      millisecond: values[6],
-    })
   } else {
-    throw TypeError(`Invalid argument ${args}`)
+    set(self, toFields(args, fieldNames))
   }
-  return this
 }
 
 // -----------------------------------------------------------------------------
-// Private methods
+// Private functions
 // -----------------------------------------------------------------------------
+// Field names in order, with the names that the native Date uses.
+const nativeNames = {
+  year: 'FullYear',
+  month: 'Month',
+  day: 'Date',
+  hour: 'Hours',
+  minute: 'Minutes',
+  second: 'Seconds',
+  millisecond: 'Milliseconds',
+}
+const fieldNames = Object.keys(nativeNames)
+const dateFieldNames = fieldNames.slice(0, 3)
+const timeFieldNames = fieldNames.slice(3)
+
 function isContext(arg) {
   return isObject(arg) && !hasDatetimeField(arg)
 }
 
-function valid() {
-  return isValidDate(this.nativeDate)
-}
-
-function context(arg) {
-  if (!arg) {
-    return { localtime: this.localtime, disambiguation: this.disambiguation }
+function mergeContext(base, context) {
+  return {
+    localtime: context?.localtime ?? base.localtime,
+    disambiguation: context?.disambiguation ?? base.disambiguation,
   }
-  if (given(arg.localtime)) this.localtime = arg.localtime
-  if (given(arg.disambiguation)) this.disambiguation = arg.disambiguation
-  return this
 }
 
-function getNative(name) {
-  return this.nativeDate[`get${this.localtime ? '' : 'UTC'}${name}`]()
-}
-
-function set(values) {
-  const args = { ...values }
-  args.month = args.month == null ? undefined : args.month - 1
-  if (!this.localtime) {
-    const baseDate = this.nativeDate ?? new Date(0)
-    const newDate = new Date(0)
-    newDate.setUTCFullYear(
-      args.year ?? baseDate.getUTCFullYear(),
-      args.month ?? baseDate.getUTCMonth(),
-      args.day ?? baseDate.getUTCDate()
-    )
-    newDate.setUTCHours(
-      args.hour ?? baseDate.getUTCHours(),
-      args.minute ?? baseDate.getUTCMinutes(),
-      args.second ?? baseDate.getUTCSeconds(),
-      args.millisecond ?? baseDate.getUTCMilliseconds()
-    )
-    this.nativeDate = newDate
-    return this
+// Takes the leading instance and context, in either order, out of the arguments.
+function takeSource(args, type) {
+  const isSource = arg => arg instanceof Qrono || arg instanceof type
+  let source = isSource(args[0]) ? args.shift() : null
+  const context = isContext(args[0]) ? args.shift() : null
+  if (context && isSource(args[0])) {
+    source = args.shift()
   }
-  const baseDate = this.nativeDate ?? new Date(1970, 0) // 1970-01-01T00:00:00.000
+  return { source, context }
+}
+
+function isSingleNumber(args) {
+  return Number.isFinite(args[0]) && !Number.isFinite(args[1])
+}
+
+// Reads the arguments as fields: an object, an array, or numbers.
+function toFields(args, names) {
+  const first = args[0]
+  if (isObject(first)) {
+    if (!hasDatetimeField(first)) {
+      throw RangeError(`Missing time field (${fieldNames.join(', ')})`)
+    }
+    return first
+  }
+  if (!Number.isFinite(first) && !Array.isArray(first)) {
+    throw TypeError(`Invalid argument ${args}`)
+  }
+  const values = args.flat()
+  if (!values.every(Number.isSafeInteger)) {
+    throw RangeError('Should be safe integers')
+  }
+  if (values.length > names.length) {
+    throw RangeError('Too many numbers')
+  }
+  return Object.fromEntries(values.map((value, i) => [names[i], value]))
+}
+
+function getField(date, name, utc) {
+  return date[`get${utc}${nativeNames[name]}`]() + (name === 'month' ? 1 : 0)
+}
+
+function getFields(date, utc) {
+  return fieldNames.map(name => getField(date, name, utc))
+}
+
+// UTC has no DST, so it can stand for any local time, whether it exists or not.
+function toUtc([year, month, day, ...time]) {
+  const date = new Date(0)
+  date.setUTCFullYear(year, month - 1, day)
+  date.setUTCHours(...time)
+  return date
+}
+
+function lastDayOf(year, month) {
+  return toUtc([year, month + 1, 0, 0]).getUTCDate()
+}
+
+function set(self, values) {
+  const base = self.nativeDate
+    ? getFields(self.nativeDate, self.localtime ? '' : 'UTC')
+    : [1970, 1, 1, 0, 0, 0, 0]
+  const requested = fieldNames.map((name, i) => values[name] ?? base[i])
+  const expected = toUtc(requested)
+  if (!self.localtime) {
+    self.nativeDate = expected
+    return
+  }
+  const [year, month, day, ...time] = requested
   const newDate = new Date(initialSafeDate.getTime())
-  const requested = {
-    year: args.year ?? baseDate.getFullYear(),
-    month: args.month ?? baseDate.getMonth(),
-    day: args.day ?? baseDate.getDate(),
-    hour: args.hour ?? baseDate.getHours(),
-    minute: args.minute ?? baseDate.getMinutes(),
-    second: args.second ?? baseDate.getSeconds(),
-    millisecond: args.millisecond ?? baseDate.getMilliseconds(),
-  }
+  newDate.setFullYear(year, month - 1, day)
+  newDate.setHours(...time)
+  self.nativeDate = newDate
   // Midnight that nobody asked for means the start of the day: the first midnight,
   // or the first time after it if midnight is skipped.
-  const isStartOfDay = ['hour', 'minute', 'second', 'millisecond'].every(
-    key => !given(values[key]) && !requested[key]
-  )
-  const disambig = isStartOfDay ? 'compatible' : this.disambiguation
-  newDate.setFullYear(requested.year, requested.month, requested.day)
-  newDate.setHours(
-    requested.hour,
-    requested.minute,
-    requested.second,
-    requested.millisecond
-  )
+  const isStartOfDay =
+    !time.some(Boolean) && !timeFieldNames.some(name => given(values[name]))
   // Compute the offset-delta between the day before and after.
-  const numeric = newDate.getTime()
-  const nextDay = new Date(numeric)
-  nextDay.setDate(newDate.getDate() + 1)
-  const prevDay = new Date(numeric)
-  prevDay.setDate(newDate.getDate() - 1)
-  const adjust = nextDay.getTimezoneOffset() - prevDay.getTimezoneOffset()
-  // No DST transition nearby — nothing to resolve.
-  if (disambig === 'compatible' || adjust === 0 || !isValidDate(newDate)) {
-    this.nativeDate = newDate
-    return this
+  const offsetAfter = days => {
+    const date = new Date(newDate.getTime())
+    date.setDate(date.getDate() + days)
+    return date.getTimezoneOffset()
   }
-  // Detect whether the constructed Date landed in a DST gap (missing time).
-  // In a gap, JavaScript silently shifts the time forward.
-  // UTC has no gap, so it tells which fields the requested values stand for,
-  // even if they overflow (e.g. 90 minutes).
-  const expected = new Date(0)
-  expected.setUTCFullYear(requested.year, requested.month, requested.day)
-  expected.setUTCHours(
-    requested.hour,
-    requested.minute,
-    requested.second,
-    requested.millisecond
-  )
-  const isGap =
-    expected.getUTCDate() !== newDate.getDate() ||
-    expected.getUTCHours() !== newDate.getHours() ||
-    expected.getUTCMinutes() !== newDate.getMinutes()
+  const adjust = offsetAfter(1) - offsetAfter(-1)
+  // No DST transition nearby — nothing to resolve.
+  if (isStartOfDay || self.disambiguation === 'compatible' || !adjust) {
+    return
+  }
   // Compute the candidate on the other side of the transition: the earlier
   // instant in a gap, the later one in an overlap.
-  // Verify the candidate actually preserves the original local fields.
-  // If it doesn't, the time isn't truly in an overlap.
-  const adjustedUTC = new Date(
-    new Date(numeric).setUTCMinutes(newDate.getUTCMinutes() + adjust)
-  )
-  const isOverlap =
-    adjustedUTC.getDate() === newDate.getDate() &&
-    adjustedUTC.getHours() === newDate.getHours() &&
-    adjustedUTC.getMinutes() === newDate.getMinutes()
-  if (!isGap && !isOverlap) {
-    this.nativeDate = newDate
-    return this
+  const another = new Date(newDate.getTime() + adjust * millisecondsPerMinute)
+  // In a gap (missing time), JavaScript silently shifts the time forward.
+  // In an overlap, the candidate preserves the local fields.
+  const isRequested = date => +toUtc(getFields(date, '')) === +expected
+  const isGap = !isRequested(newDate)
+  if (!isGap && !isRequested(another)) {
+    return
   }
-  if (disambig === 'reject') {
-    const time = expected.toISOString().slice(0, -1)
+  if (self.disambiguation === 'reject') {
+    const text = expected.toISOString().slice(0, -1)
     throw new RangeError(
-      `Requested local time ${time} ${isGap ? 'does not exist' : 'is ambiguous'}.`
+      `Requested local time ${text} ${isGap ? 'does not exist' : 'is ambiguous'}.`
     )
   }
   // JavaScript picks the later instant in a gap and the earlier one in an overlap.
-  this.nativeDate =
-    disambig === (isOverlap ? 'earlier' : 'later') ? newDate : adjustedUTC
-  return this
+  if (self.disambiguation === (isGap ? 'earlier' : 'later')) {
+    self.nativeDate = another
+  }
 }
 
 const parsePattern = new RegExp(
@@ -281,25 +236,24 @@ const parsePattern = new RegExp(
     '(?:Z|([-+])(\\d\\d):?(\\d\\d))?$'
 )
 
-function parse(str) {
+function parse(self, str) {
   const text = str.trim().toUpperCase()
-  const matched = text.match(parsePattern)
+  const matched = text.match(parsePattern) ?? []
   const number = (index, defaultValue) =>
     given(matched[index]) ? +matched[index].replace(/\D/, '') : defaultValue
-  const values = matched && {
-    year: number(1),
-    month: number(2, 1),
-    day: number(3, 1),
-    hour: number(4, 0),
-    minute: number(5, 0),
-    second: number(6, 0),
-    millisecond: +(matched[7] ?? '').padEnd(3, '0'),
-  }
-  if (
-    !values ||
-    !isRealTime(values) ||
-    !(number(9, 0) < 24 && number(10, 0) < 60)
-  ) {
+  const fields = [
+    number(1),
+    number(2, 1),
+    number(3, 1),
+    number(4, 0),
+    number(5, 0),
+    number(6, 0),
+    +(matched[7] ?? '').padEnd(3, '0'),
+  ]
+  // A time that does not exist turns into another one. 24:00 is the end of the day.
+  const expected = fields.join().replace(/,24,0,0,0$/, ',0,0,0,0')
+  const actual = getFields(toUtc(expected.split(',')), 'UTC').join()
+  if (actual !== expected || number(9, 0) > 23 || number(10, 0) > 59) {
     throw RangeError(
       `Failed to parse '${str}'.` +
         ' Should be a real time in the format of' +
@@ -308,65 +262,37 @@ function parse(str) {
   }
   const sign = matched[8]
   if (sign || text.endsWith('Z')) {
-    const utc = new Qrono({ localtime: false }, values)
     const offset = number(9, 0) * minutesPerHour + number(10, 0)
-    this.nativeDate = new Date(
-      utc - (sign === '-' ? -offset : offset) * millisecondsPerMinute
+    self.nativeDate = new Date(
+      toUtc(fields) - (sign === '-' ? -offset : offset) * millisecondsPerMinute
     )
-  } else if (given(matched[4])) {
-    this.set(values)
   } else {
-    this.set({ year: values.year, month: values.month, day: values.day })
+    const names = given(matched[4]) ? fieldNames : dateFieldNames
+    set(self, Object.fromEntries(names.map((name, i) => [name, fields[i]])))
   }
-  return this
-}
-
-function isRealTime({ year, month, day, hour, minute, second, millisecond }) {
-  const lastDay = new Date(0)
-  lastDay.setUTCFullYear(year, month, 0)
-  return (
-    1 <= month &&
-    month <= 12 &&
-    1 <= day &&
-    day <= lastDay.getUTCDate() &&
-    minute < 60 &&
-    second < 60 &&
-    // 24:00 is the end of the day.
-    (hour < 24 || (hour === 24 && !minute && !second && !millisecond))
-  )
 }
 
 // -----------------------------------------------------------------------------
 // Public methods
 // -----------------------------------------------------------------------------
-const pad0 = (v, n) => String(v).padStart(n, '0')
-
-// ISO 8601 expands years outside 0000–9999 to a sign and 6 digits.
-const yearText = year =>
-  year < 0 || 9999 < year
-    ? `${year < 0 ? '-' : '+'}${pad0(Math.abs(year), 6)}`
-    : pad0(year, 4)
-
 // Basic
 Qrono.prototype.toString = function () {
-  if (this[internal].localtime) {
-    const t = this[internal].nativeDate
-    const offset = -t.getTimezoneOffset()
-    const offsetAbs = Math.abs(offset)
-    return (
-      `${yearText(t.getFullYear())}-` +
-      `${pad0(t.getMonth() + 1, 2)}-` +
-      `${pad0(t.getDate(), 2)}T` +
-      `${pad0(t.getHours(), 2)}:` +
-      `${pad0(t.getMinutes(), 2)}:` +
-      `${pad0(t.getSeconds(), 2)}.` +
-      `${pad0(t.getMilliseconds(), 3)}` +
-      `${offset >= 0 ? '+' : '-'}` +
-      `${pad0(Math.trunc(offsetAbs / minutesPerHour), 2)}:` +
-      `${pad0(offsetAbs % minutesPerHour, 2)}`
-    )
+  const { nativeDate, localtime } = this[internal]
+  if (!localtime) {
+    return nativeDate.toISOString()
   }
-  return this[internal].nativeDate.toISOString()
+  if (!this.valid()) {
+    return 'Invalid Date'
+  }
+  const offset = this.offset()
+  const offsetText = new Date(Math.abs(offset) * millisecondsPerMinute)
+    .toISOString()
+    .slice(11, 16)
+  return (
+    toUtc(this.toArray()).toISOString().slice(0, -1) +
+    (offset < 0 ? '-' : '+') +
+    offsetText
+  )
 }
 
 Qrono.prototype.valueOf = function () {
@@ -378,12 +304,7 @@ Qrono.prototype.clone = function (...args) {
 }
 
 Qrono.prototype.context = function (context) {
-  return given(context)
-    ? this.clone(context)
-    : {
-        localtime: this[internal].localtime,
-        disambiguation: this[internal].disambiguation,
-      }
+  return given(context) ? this.clone(context) : mergeContext(this[internal])
 }
 
 Qrono.prototype.nativeDate = function () {
@@ -397,58 +318,40 @@ Qrono.prototype.offset = function () {
 }
 
 Qrono.prototype.valid = function () {
-  return this[internal].valid()
+  return isValidDate(this[internal].nativeDate)
 }
 
 // Transform
-Qrono.prototype.toObject = function () {
-  return {
-    year: this.year(),
-    month: this.month(),
-    day: this.day(),
-    hour: this.hour(),
-    minute: this.minute(),
-    second: this.second(),
-    millisecond: this.millisecond(),
+function implementTransform(prototype, names) {
+  prototype.toArray = function () {
+    return names.map(name => this[name]())
+  }
+  prototype.toObject = function () {
+    return Object.fromEntries(names.map(name => [name, this[name]()]))
   }
 }
 
-Qrono.prototype.toArray = function () {
-  return [
-    this.year(),
-    this.month(),
-    this.day(),
-    this.hour(),
-    this.minute(),
-    this.second(),
-    this.millisecond(),
-  ]
-}
+implementTransform(Qrono.prototype, fieldNames)
 
 Qrono.prototype.toDate = function (...args) {
   return new QronoDate(this.clone(...args))
 }
 
 // Accessor
-for (const [field, native, base] of [
-  ['year', 'FullYear', 0],
-  ['month', 'Month', 1],
-  ['day', 'Date', 0],
-  ['hour', 'Hours', 0],
-  ['minute', 'Minutes', 0],
-  ['second', 'Seconds', 0],
-  ['millisecond', 'Milliseconds', 0],
-]) {
-  Qrono.prototype[field] = function (value) {
+for (const name of fieldNames) {
+  Qrono.prototype[name] = function (value) {
+    const { nativeDate, localtime } = this[internal]
     return given(value)
-      ? this.clone({ [field]: value })
-      : this[internal].getNative(native) + base
+      ? this.clone({ [name]: value })
+      : getField(nativeDate, name, localtime ? '' : 'UTC')
   }
 }
 
 // Getter
 Qrono.prototype.dayOfWeek = function () {
-  return 1 + ((this[internal].getNative('Day') - 1 + daysPerWeek) % daysPerWeek)
+  const { nativeDate, localtime } = this[internal]
+  const day = localtime ? nativeDate.getDay() : nativeDate.getUTCDay()
+  return day === 0 ? sunday : day
 }
 
 Qrono.prototype.dayOfYear = function () {
@@ -456,27 +359,22 @@ Qrono.prototype.dayOfYear = function () {
   return 1 + date - date.startOfYear()
 }
 
+// A week belongs to the year that its Thursday is in.
+function thursdayOf(time) {
+  const date = time.toDate()
+  return date.day(date.day() - date.dayOfWeek() + thursday)
+}
+
 Qrono.prototype.weekOfYear = function () {
-  const date = this.toDate()
-  const theThursday = date.day(date.day() - date.dayOfWeek() + thursday)
-  const startOfYear = theThursday.startOfYear()
-  const firstThursday =
-    startOfYear.dayOfWeek() === thursday
-      ? startOfYear
-      : startOfYear.day(
-          1 + ((thursday - startOfYear.dayOfWeek() + daysPerWeek) % daysPerWeek)
-        )
-  return 1 + Math.ceil((theThursday - firstThursday) / daysPerWeek)
+  return Math.ceil(thursdayOf(this).dayOfYear() / daysPerWeek)
 }
 
 Qrono.prototype.yearOfWeek = function () {
-  const date = this.toDate()
-  return date.day(date.day() - date.dayOfWeek() + thursday).year()
+  return thursdayOf(this).year()
 }
 
 Qrono.prototype.isLeapYear = function () {
-  const year = this.year()
-  return year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0)
+  return lastDayOf(this.year(), 2) === 29
 }
 
 Qrono.prototype.hasOffsetChangeInYear = function () {
@@ -511,9 +409,6 @@ Qrono.prototype.isInDst = function () {
 }
 
 Qrono.prototype.hasOffsetChangeInDay = function () {
-  if (!this[internal].localtime) {
-    return false
-  }
   return this.minutesInDay() !== minutesPerDay
 }
 
@@ -521,7 +416,7 @@ Qrono.prototype.minutesInDay = function () {
   if (!this[internal].localtime) {
     return minutesPerDay
   }
-  const startOfDay = this.context({ disambiguation: 'compatible' }).startOfDay()
+  const startOfDay = this.startOfDay()
   const nextDay = startOfDay.plus({ day: 1 }).startOfDay()
   if (startOfDay.day() === nextDay.day()) {
     return minutesPerDay
@@ -530,25 +425,16 @@ Qrono.prototype.minutesInDay = function () {
 }
 
 Qrono.prototype.daysInMonth = function () {
-  const days = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
-  const month = this.month()
-  return days[month - 1] + (this.isLeapYear() && month === 2 ? 1 : 0)
+  return lastDayOf(this.year(), this.month())
 }
 
 Qrono.prototype.daysInYear = function () {
   return this.isLeapYear() ? 366 : 365
 }
 
+// December 28 is always in the last week.
 Qrono.prototype.weeksInYear = function () {
-  const endOfYear = this.toDate().endOfYear()
-  const endOfLastYear = endOfYear.minus({ year: 1 })
-  if (
-    endOfYear.dayOfWeek() === thursday ||
-    endOfLastYear.dayOfWeek() === wednesday
-  ) {
-    return 53
-  }
-  return 52
+  return this.toDate().clone({ month: 12, day: 28 }).weekOfYear()
 }
 
 // The start does not depend on the disambiguation option: if midnight is skipped,
@@ -617,87 +503,41 @@ function implementComparison(prototype) {
 implementComparison(Qrono.prototype)
 
 // Calculation
-Qrono.prototype.plus = function (...args) {
-  return plus.call(this, 1, ...args)
-}
-
-Qrono.prototype.minus = function (...args) {
-  return plus.call(this, -1, ...args)
-}
-
-function plus(sign, ...args) {
-  const arg0 = args[0]
-  const arg1 = args[1]
-  if (Number.isFinite(arg0) && !Number.isFinite(arg1)) {
-    return this.clone(this.valueOf() + sign * arg0)
+for (const [method, sign] of [
+  ['plus', 1],
+  ['minus', -1],
+]) {
+  Qrono.prototype[method] = function (...args) {
+    if (isSingleNumber(args)) {
+      return this.clone(this + sign * args[0])
+    }
+    const fields = toFields(args, fieldNames)
+    const amount = name => sign * (fields[name] ?? 0)
+    const date = this.nativeDate()
+    const utc = this[internal].localtime ? '' : 'UTC'
+    // Setting the date resolves the local time again, which could pick the other
+    // side of a DST overlap. Leave it alone unless the date changes.
+    if (amount('year') || amount('month')) {
+      const year = this.year() + amount('year')
+      const month = this.month() + amount('month')
+      const day = Math.min(this.day(), lastDayOf(year, month))
+      date[`set${utc}FullYear`](year, month - 1, day)
+    }
+    if (amount('day')) {
+      date[`set${utc}Date`](date[`get${utc}Date`]() + amount('day'))
+    }
+    for (const name of timeFieldNames) {
+      const native = `UTC${nativeNames[name]}`
+      date[`set${native}`](date[`get${native}`]() + amount(name))
+    }
+    return this.clone(date)
   }
-  let timeFields = null
-  if (isObject(arg0)) {
-    if (!hasDatetimeField(arg0)) {
-      throw RangeError(
-        'Missing time field' +
-          ' (year, minute, day, hour, minute, second or millisecond)'
-      )
-    }
-    timeFields = arg0
-  } else if (Number.isFinite(arg0) || Array.isArray(arg0)) {
-    const flat = args.flat()
-    const values = flat.filter(v => Number.isSafeInteger(v))
-    if (values.length !== flat.length) {
-      throw RangeError('Should be safe integers')
-    }
-    if (values.length > 7) {
-      throw RangeError('Too many numbers')
-    }
-    timeFields = {
-      year: values[0],
-      month: values[1],
-      day: values[2],
-      hour: values[3],
-      minute: values[4],
-      second: values[5],
-      millisecond: values[6],
-    }
-  } else {
-    throw TypeError()
+  QronoDate.prototype[method] = function (...args) {
+    const { year, month, day } = isSingleNumber(args)
+      ? { day: args[0] }
+      : toFields(args, dateFieldNames)
+    return this.toDatetime()[method]({ year, month, day }).toDate()
   }
-  const date = this.nativeDate()
-  const utc = this[internal].localtime ? '' : 'UTC'
-  // Setting the date resolves the local time again, which could pick the other
-  // side of a DST overlap. Leave it alone unless the date changes.
-  if (timeFields.year || timeFields.month) {
-    const year = this.year() + sign * (timeFields.year ?? 0)
-    const month = this.month() + sign * (timeFields.month ?? 0)
-    const endOfMonth = new Date(date.getTime())
-    endOfMonth[`set${utc}FullYear`](year, month, 0)
-    const lastDay = endOfMonth[`get${utc}Date`]()
-    if (lastDay < this.day()) {
-      date[`set${utc}FullYear`](
-        endOfMonth[`get${utc}FullYear`](),
-        endOfMonth[`get${utc}Month`](),
-        lastDay
-      )
-    } else {
-      date[`set${utc}FullYear`](year, month - 1)
-    }
-  }
-  if (timeFields.day) {
-    date[`set${utc}Date`](date[`get${utc}Date`]() + sign * timeFields.day)
-  }
-  for (const [key, nativeKey] of [
-    ['hour', 'Hours'],
-    ['minute', 'Minutes'],
-    ['second', 'Seconds'],
-    ['millisecond', 'Milliseconds'],
-  ]) {
-    if (!has(timeFields, key) || timeFields[key] == null) {
-      continue
-    }
-    date[`setUTC${nativeKey}`](
-      date[`getUTC${nativeKey}`]() + sign * timeFields[key]
-    )
-  }
-  return this.clone(date)
 }
 
 // -----------------------------------------------------------------------------
@@ -709,52 +549,30 @@ function QronoDate(...args) {
   if (!new.target) {
     return new QronoDate(...args)
   }
-  const self = { datetime: null }
-  this[internalDate] = self
-  const isSource = arg => arg instanceof QronoDate || arg instanceof Qrono
-  let source = isSource(args[0]) ? args.shift() : null
-  let override = {}
-  if (isContext(args[0])) {
-    override = args.shift()
-    source = isSource(args[0]) ? args.shift() : source
+  const { source, context } = takeSource(args, QronoDate)
+  const base = source instanceof QronoDate ? source.toDatetime() : source
+  if (isSingleNumber(args)) {
+    const date = new Date(Math.floor(args[0]) * millisecondsPerDay)
+    args = [getFields(date, 'UTC').slice(0, 3)]
   }
-  if (source instanceof QronoDate) {
-    source = source[internalDate].datetime
-  }
-  const first = args[0]
-  const second = args[1]
-  if (Number.isFinite(first) && !Number.isFinite(second)) {
-    const utc = new Date(Math.floor(first) * millisecondsPerDay)
-    args[0] = {
-      year: utc.getUTCFullYear(),
-      month: utc.getUTCMonth() + 1,
-      day: utc.getUTCDate(),
-    }
-  }
-  const context = (source ?? qrono()).context(override).context()
+  const merged = mergeContext((base ?? Qrono).context(), context)
   // A date has no time to disambiguate, so the option must not affect the date.
-  self.datetime = qrono(
-    { ...context, disambiguation: 'compatible' },
-    ...(source ? [source] : []),
+  this[internalDate] = qrono(
+    { ...merged, disambiguation: 'compatible' },
+    ...(base ? [base] : []),
     ...args
   )
     .startOfDay()
-    .context(context)
-  return this
+    .context(merged)
 }
 
 QronoDate.prototype.toString = function () {
-  return this[internalDate].datetime.toString().split('T')[0]
+  return this.toDatetime().toString().split('T')[0]
 }
 
 QronoDate.prototype.valueOf = function () {
   // Count calendar days. Local midnight is not a whole number of days in UTC.
-  const [year, month, day] = this.toArray()
-  return new Date(0).setUTCFullYear(year, month - 1, day) / millisecondsPerDay
-}
-
-QronoDate.prototype.valid = function () {
-  return this[internalDate].datetime.valid()
+  return toUtc([...this.toArray(), 0]) / millisecondsPerDay
 }
 
 QronoDate.prototype.clone = function (...args) {
@@ -762,36 +580,26 @@ QronoDate.prototype.clone = function (...args) {
 }
 
 QronoDate.prototype.toDatetime = function () {
-  return this[internalDate].datetime
+  return this[internalDate]
 }
 
-QronoDate.prototype.toObject = function () {
-  return {
-    year: this.year(),
-    month: this.month(),
-    day: this.day(),
-  }
-}
-
-QronoDate.prototype.toArray = function () {
-  return [this.year(), this.month(), this.day()]
-}
+implementTransform(QronoDate.prototype, dateFieldNames)
 
 for (const name of ['Year', 'Month']) {
   QronoDate.prototype[`startOf${name}`] = function () {
-    return new QronoDate(this[internalDate].datetime[`startOf${name}`]())
+    return new QronoDate(this.toDatetime()[`startOf${name}`]())
   }
 }
 
-for (const field of ['year', 'month', 'day']) {
-  QronoDate.prototype[field] = function (value) {
-    if (given(value)) {
-      return this.clone({ [field]: value })
-    }
-    return this[internalDate].datetime[field]()
+for (const name of dateFieldNames) {
+  QronoDate.prototype[name] = function (value) {
+    return given(value)
+      ? this.clone({ [name]: value })
+      : this.toDatetime()[name]()
   }
 }
 for (const method of [
+  'valid',
   'dayOfWeek',
   'dayOfYear',
   'weekOfYear',
@@ -805,7 +613,7 @@ for (const method of [
   'hasOffsetChangeInDay',
 ]) {
   QronoDate.prototype[method] = function () {
-    return this[internalDate].datetime[method]()
+    return this.toDatetime()[method]()
   }
 }
 
@@ -818,49 +626,3 @@ QronoDate.prototype.endOfMonth = function () {
 }
 
 implementComparison(QronoDate.prototype)
-
-QronoDate.prototype.plus = function (...args) {
-  return plusDate.call(this, 1, ...args)
-}
-
-QronoDate.prototype.minus = function (...args) {
-  return plusDate.call(this, -1, ...args)
-}
-
-function plusDate(sign, ...args) {
-  const arg0 = args[0]
-  const arg1 = args[1]
-  const datetime = this[internalDate].datetime
-  if (Number.isFinite(arg0) && !Number.isFinite(arg1)) {
-    return datetime.plus({ day: sign * arg0 }).toDate()
-  }
-  let timeFields = null
-  if (isObject(arg0) && hasDatetimeField(arg0)) {
-    timeFields = {
-      year: sign * (arg0.year ?? 0),
-      month: sign * (arg0.month ?? 0),
-      day: sign * (arg0.day ?? 0),
-    }
-  } else if (Number.isFinite(arg0)) {
-    if (args.length > 3) {
-      throw RangeError('Too many arguments')
-    }
-    timeFields = {
-      year: sign * arg0,
-      month: sign * (arg1 ?? 0),
-      day: sign * (args[2] ?? 0),
-    }
-  } else if (Array.isArray(arg0)) {
-    if (arg0.length > 3) {
-      throw RangeError('Too many elements')
-    }
-    timeFields = {
-      year: sign * (arg0[0] ?? 0),
-      month: sign * (arg0[1] ?? 0),
-      day: sign * (arg0[2] ?? 0),
-    }
-  } else {
-    throw TypeError()
-  }
-  return datetime.plus(timeFields).toDate()
-}
