@@ -83,7 +83,8 @@ deno add jsr:@urin/qrono
 import { qrono } from 'qrono'
 
 // UTC-first
-const now = qrono().toString() // '2027-01-23T12:34:56:789Z'
+const now = qrono()
+now.toString() // '2027-01-23T12:34:56.789Z'
 // DST overlap (occurs twice) of Europe/London
 qrono.context({ localtime: true })
 const t = '2019-10-27T01:30:00'

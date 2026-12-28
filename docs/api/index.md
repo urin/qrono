@@ -16,7 +16,7 @@ The library provides two classes: `Qrono`, which represents a point in time, and
   - [.valueOf()](#valueof) <Badge type="tip" text="Qrono" /> <Badge type="warning" text="QronoDate" />
   - [.toArray()](#toarray) <Badge type="tip" text="Qrono" /> <Badge type="warning" text="QronoDate" />
   - [.toObject()](#toobject) <Badge type="tip" text="Qrono" /> <Badge type="warning" text="QronoDate" />
-  - [.nativeDate()](#nativedate) <Badge type="tip" text="Qrono" /> <Badge type="warning" text="QronoDate" />
+  - [.nativeDate()](#nativedate) <Badge type="tip" text="Qrono" />
   - [.toDate()](#todate) <Badge type="tip" text="Qrono" />
   - [.toDatetime()](#todatetime) <Badge type="warning" text="QronoDate" />
 - [Constants](#constants)
@@ -70,7 +70,7 @@ The library provides two classes: `Qrono`, which represents a point in time, and
   - [.weeksInYear()](#weeksinyear) <Badge type="tip" text="Qrono" /> <Badge type="warning" text="QronoDate" />
 - [Daylight Saving Time](#dst)
   - [.hasOffsetChangeInYear()](#hasOffsetChangeInYear) <Badge type="tip" text="Qrono" /> <Badge type="warning" text="QronoDate" />
-  - [.isInDst()](#isindst) <Badge type="tip" text="Qrono" /> <Badge type="warning" text="QronoDate" />
+  - [.isInDst()](#isindst) <Badge type="tip" text="Qrono" />
   - [.hasOffsetChangeInDay()](#hasOffsetChangeInDay) <Badge type="tip" text="Qrono" /> <Badge type="warning" text="QronoDate" />
   - [.minutesInDay()](#minutesinday) <Badge type="tip" text="Qrono" /> <Badge type="warning" text="QronoDate" />
 
@@ -372,7 +372,7 @@ qrono.date('2024-01-01').plus({ year: 1 })  // same object form
 
 Subtract time from the date.  
 In operations using Object, `year`, `month`, and `day` are calculated _literally_.  
-For example, subtracting `{ month: 1 }` from July 31 results in June 28.  
+For example, subtracting `{ month: 1 }` from July 31 results in June 30.  
 `hour`, `minute`, `second`, and `millisecond` are treated as a duration in calculations.
 
 ```javascript

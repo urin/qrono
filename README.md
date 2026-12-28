@@ -12,7 +12,8 @@ _A **tiny** JavaScript date library with **100+ APIs** and **strict DST guarante
 import { qrono } from 'qrono'
 
 // UTC-first
-const now = qrono().toString() // '2027-01-23T12:34:56:789Z'
+const now = qrono()
+now.toString() // '2027-01-23T12:34:56.789Z'
 // DST overlap (occurs twice) of Europe/London
 qrono.context({ localtime: true })
 const t = '2019-10-27T01:30:00'
@@ -116,8 +117,8 @@ For many of the other libraries, their larger size is due to the fact that a sig
 npm  install qrono        # for npm
 deno add jsr:@urin/qrono  # for Deno
 bunx jsr add @urin/qrono  # for Bun
-pnpm add     @urin/qrono  # for pnpm
-yarn add     @urin/qrono  # for Yarn
+pnpm add     qrono        # for pnpm
+yarn add     qrono        # for Yarn
 ```
 
 ```html
@@ -150,7 +151,7 @@ Visit [official website<sup> ↗</sup>](https://qronojs.dev/) for complete docum
   - [.valueOf()](https://qronojs.dev/api/#valueof) <sub><img src="https://img.shields.io/badge/Qrono-cornflowerblue" height="14"></sub> <sub><img src="https://img.shields.io/badge/QronoDate-darkseagreen" height="14"></sub>
   - [.toArray()](https://qronojs.dev/api/#toarray) <sub><img src="https://img.shields.io/badge/Qrono-cornflowerblue" height="14"></sub> <sub><img src="https://img.shields.io/badge/QronoDate-darkseagreen" height="14"></sub>
   - [.toObject()](https://qronojs.dev/api/#toobject) <sub><img src="https://img.shields.io/badge/Qrono-cornflowerblue" height="14"></sub> <sub><img src="https://img.shields.io/badge/QronoDate-darkseagreen" height="14"></sub>
-  - [.nativeDate()](https://qronojs.dev/api/#nativedate) <sub><img src="https://img.shields.io/badge/Qrono-cornflowerblue" height="14"></sub> <sub><img src="https://img.shields.io/badge/QronoDate-darkseagreen" height="14"></sub>
+  - [.nativeDate()](https://qronojs.dev/api/#nativedate) <sub><img src="https://img.shields.io/badge/Qrono-cornflowerblue" height="14"></sub>
   - [.toDate()](https://qronojs.dev/api/#todate) <sub><img src="https://img.shields.io/badge/Qrono-cornflowerblue" height="14"></sub>
   - [.toDatetime()](https://qronojs.dev/api/#todatetime) <sub><img src="https://img.shields.io/badge/QronoDate-darkseagreen" height="14"></sub>
 - Constants
@@ -204,7 +205,7 @@ Visit [official website<sup> ↗</sup>](https://qronojs.dev/) for complete docum
   - [.weeksInYear()](https://qronojs.dev/api/#weeksinyear) <sub><img src="https://img.shields.io/badge/Qrono-cornflowerblue" height="14"></sub> <sub><img src="https://img.shields.io/badge/QronoDate-darkseagreen" height="14"></sub>
 - Daylight Saving Time
   - [.hasOffsetChangeInYear()](https://qronojs.dev/api/#hasOffsetChangeInYear) <sub><img src="https://img.shields.io/badge/Qrono-cornflowerblue" height="14"></sub> <sub><img src="https://img.shields.io/badge/QronoDate-darkseagreen" height="14"></sub>
-  - [.isInDst()](https://qronojs.dev/api/#isindst) <sub><img src="https://img.shields.io/badge/Qrono-cornflowerblue" height="14"></sub> <sub><img src="https://img.shields.io/badge/QronoDate-darkseagreen" height="14"></sub>
+  - [.isInDst()](https://qronojs.dev/api/#isindst) <sub><img src="https://img.shields.io/badge/Qrono-cornflowerblue" height="14"></sub>
   - [.hasOffsetChangeInDay()](https://qronojs.dev/api/#hasOffsetChangeInDay) <sub><img src="https://img.shields.io/badge/Qrono-cornflowerblue" height="14"></sub> <sub><img src="https://img.shields.io/badge/QronoDate-darkseagreen" height="14"></sub>
   - [.minutesInDay()](https://qronojs.dev/api/#minutesinday) <sub><img src="https://img.shields.io/badge/Qrono-cornflowerblue" height="14"></sub> <sub><img src="https://img.shields.io/badge/QronoDate-darkseagreen" height="14"></sub>
 
@@ -247,7 +248,7 @@ qrono('2022-12-31 15:23:11.321').toString() // => "2022-12-31T15:23:11.321Z"
 // set default to local time
 qrono.context({ localtime: true })
 qrono('2022-12-31 15:23:11.321').toString()     // => "2022-12-31T15:23:11.321-04:00"
-qrono('2022-12-31 15:23:11.321').context({ localtime: false }).hour() // => 11 as UTC
+qrono('2022-12-31 15:23:11.321').context({ localtime: false }).hour() // => 19 as UTC
 qrono('2022-12-31 15:23:11.321').hour()         // => 15 as local time
 ```
 

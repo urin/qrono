@@ -11,7 +11,8 @@ Designed for _single-timezone_ applications.
 import { qrono } from 'qrono'
 
 // UTC-first
-const now = qrono().toString() // '2027-01-23T12:34:56:789Z'
+const now = qrono()
+now.toString() // '2027-01-23T12:34:56.789Z'
 // DST overlap (occurs twice) of Europe/London
 qrono.context({ localtime: true })
 const t = '2019-10-27T01:30:00'
@@ -258,7 +259,7 @@ qrono('2022-12-31 15:23:11.321').toString() // => "2022-12-31T15:23:11.321Z"
 // set default to local time
 qrono.context({ localtime: true })
 qrono('2022-12-31 15:23:11.321').toString()     // => "2022-12-31T15:23:11.321-04:00"
-qrono('2022-12-31 15:23:11.321').context({ localtime: false }).hour() // => 11 as UTC
+qrono('2022-12-31 15:23:11.321').context({ localtime: false }).hour() // => 19 as UTC
 qrono('2022-12-31 15:23:11.321').hour()         // => 15 as local time
 ```
 
