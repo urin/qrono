@@ -3,3 +3,20 @@ const t = qrono('2021-09-30')
 const n: number = t.plus(1).valueOf()
 const dow: 1 | 2 | 3 | 4 | 5 | 6 | 7 = t.dayOfWeek()
 console.log(n, dow)
+
+// Qrono counts milliseconds and QronoDate counts days, so they do not compare.
+const d = qrono.date('2021-09-30')
+t.isSame(new Date())
+d.isSame(qrono.date('2021-09-30'))
+// @ts-expect-error QronoDate is not comparable with Qrono
+t.isAfter(d)
+// @ts-expect-error Qrono is not comparable with QronoDate
+d.isBefore(t)
+// @ts-expect-error Date is not comparable with QronoDate
+d.isBetween(new Date(), new Date())
+
+// Not implemented at runtime; coercion goes through valueOf and toString.
+// @ts-expect-error Qrono has no Symbol.toPrimitive
+t[Symbol.toPrimitive]
+// @ts-expect-error QronoDate has no Symbol.toPrimitive
+d[Symbol.toPrimitive]

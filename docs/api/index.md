@@ -44,12 +44,12 @@ The library provides two classes: `Qrono`, which represents a point in time, and
   - [.minus(duration)](#minus) <Badge type="tip" text="Qrono" /> <small>4 overloads</small> <Badge type="warning" text="QronoDate" /> <small>4 overloads</small>
   - [.valid()](#valid) <Badge type="tip" text="Qrono" /> <Badge type="warning" text="QronoDate" />
 - [Comparison](#comparison)
-  - [.isSame(other)](#issame) <Badge type="tip" text="Qrono" /> <small>3 overloads</small> <Badge type="warning" text="QronoDate" /> <small>3 overloads</small>
-  - [.isBefore(other)](#isbefore) <Badge type="tip" text="Qrono" /> <small>3 overloads</small> <Badge type="warning" text="QronoDate" /> <small>3 overloads</small>
-  - [.isAfter(other)](#isafter) <Badge type="tip" text="Qrono" /> <small>3 overloads</small> <Badge type="warning" text="QronoDate" /> <small>3 overloads</small>
-  - [.isSameOrBefore(other)](#issameorbefore) <Badge type="tip" text="Qrono" /> <small>3 overloads</small> <Badge type="warning" text="QronoDate" /> <small>3 overloads</small>
-  - [.isSameOrAfter(other)](#issameorafter) <Badge type="tip" text="Qrono" /> <small>3 overloads</small> <Badge type="warning" text="QronoDate" /> <small>3 overloads</small>
-  - [.isBetween(start, end)](#isbetween) <Badge type="tip" text="Qrono" /> <small>3 overloads</small> <Badge type="warning" text="QronoDate" /> <small>3 overloads</small>
+  - [.isSame(other)](#issame) <Badge type="tip" text="Qrono" /> <small>3 overloads</small> <Badge type="warning" text="QronoDate" /> <small>2 overloads</small>
+  - [.isBefore(other)](#isbefore) <Badge type="tip" text="Qrono" /> <small>3 overloads</small> <Badge type="warning" text="QronoDate" /> <small>2 overloads</small>
+  - [.isAfter(other)](#isafter) <Badge type="tip" text="Qrono" /> <small>3 overloads</small> <Badge type="warning" text="QronoDate" /> <small>2 overloads</small>
+  - [.isSameOrBefore(other)](#issameorbefore) <Badge type="tip" text="Qrono" /> <small>3 overloads</small> <Badge type="warning" text="QronoDate" /> <small>2 overloads</small>
+  - [.isSameOrAfter(other)](#issameorafter) <Badge type="tip" text="Qrono" /> <small>3 overloads</small> <Badge type="warning" text="QronoDate" /> <small>2 overloads</small>
+  - [.isBetween(start, end)](#isbetween) <Badge type="tip" text="Qrono" /> <small>3 overloads</small> <Badge type="warning" text="QronoDate" /> <small>2 overloads</small>
 - [Time Unit Boundary](#boundary)
   - [.startOfYear()](#startofyear) <Badge type="tip" text="Qrono" /> <Badge type="warning" text="QronoDate" />
   - [.startOfMonth()](#startofmonth) <Badge type="tip" text="Qrono" /> <Badge type="warning" text="QronoDate" />
@@ -389,6 +389,10 @@ qrono(new Date('invalid')).valid() // false
 ```
 
 ## Comparison {#comparison}
+
+`Qrono` compares with a `Qrono`, a `Date`, or a number of milliseconds.  
+`QronoDate` compares with a `QronoDate` or a number of days.  
+To compare the two classes, convert one of them with `toDate()` or `toDatetime()` first.
 
 ### isSame(other) {#issame}
 

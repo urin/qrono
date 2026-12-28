@@ -254,7 +254,9 @@ declare namespace qrono {
     day?: number | undefined
   }
 
-  type Comparable = Qrono | QronoDate | number | Date
+  // Qrono counts milliseconds and QronoDate counts days, so they do not mix.
+  type Comparable = Qrono | number | Date
+  type DateComparable = QronoDate | number
 
   export class Qrono {
     /**
@@ -266,9 +268,6 @@ declare namespace qrono {
      * Returns the numeric value of the Qrono instance.
      */
     valueOf(): number
-
-    [Symbol.toPrimitive](hint: 'number' | 'default'): number
-    [Symbol.toPrimitive](hint: 'string'): string
 
     /**
      * Returns a copy, optionally applying constructor arguments
@@ -668,9 +667,6 @@ declare namespace qrono {
      */
     valueOf(): number
 
-    [Symbol.toPrimitive](hint: 'number' | 'default'): number
-    [Symbol.toPrimitive](hint: 'string'): string
-
     /**
      * Returns a copy, optionally applying constructor arguments
      * (date fields, string, day count, or year/month/day fields)
@@ -823,35 +819,35 @@ declare namespace qrono {
      * @param another - The other instance to compare.
      * @returns True if the instances are the same, false otherwise.
      */
-    isSame(another: Comparable): boolean
+    isSame(another: DateComparable): boolean
 
     /**
      * Returns whether the QronoDate instance is before another.
      * @param another - The other instance to compare.
      * @returns True if the instance is before the other, false otherwise.
      */
-    isBefore(another: Comparable): boolean
+    isBefore(another: DateComparable): boolean
 
     /**
      * Returns whether the QronoDate instance is after another.
      * @param another - The other instance to compare.
      * @returns True if the instance is after the other, false otherwise.
      */
-    isAfter(another: Comparable): boolean
+    isAfter(another: DateComparable): boolean
 
     /**
      * Returns whether the QronoDate instance is the same or before another.
      * @param another - The other instance to compare.
      * @returns True if the instance is the same or before the other, false otherwise.
      */
-    isSameOrBefore(another: Comparable): boolean
+    isSameOrBefore(another: DateComparable): boolean
 
     /**
      * Returns whether the QronoDate instance is the same or after another.
      * @param another - The other instance to compare.
      * @returns True if the instance is the same or after the other, false otherwise.
      */
-    isSameOrAfter(another: Comparable): boolean
+    isSameOrAfter(another: DateComparable): boolean
 
     /**
      * Returns whether the QronoDate instance is between two other instances.
@@ -859,7 +855,7 @@ declare namespace qrono {
      * @param b - The second instance to compare.
      * @returns True if the instance is between the two others, false otherwise.
      */
-    isBetween(a: Comparable, b: Comparable): boolean
+    isBetween(a: DateComparable, b: DateComparable): boolean
 
     /**
      * Adds a duration to the QronoDate instance.
