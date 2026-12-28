@@ -24,7 +24,8 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run check:types
-  publish:
+  # npm and JSR are separate jobs, so that if one fails, it can be run again alone.
+  publish-npm:
     needs: verify
     runs-on: ubuntu-latest
     permissions:
@@ -39,4 +40,16 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run build
       - run: npm publish
+  publish-jsr:
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+      - run: npm ci --ignore-scripts
       - run: npx jsr publish
