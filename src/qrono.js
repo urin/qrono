@@ -101,7 +101,8 @@ function Qrono(...args) {
   const first = args[0]
   const second = args[1]
   if (first == null) {
-    self.nativeDate ??= new Date()
+    // NOTE dist is not transpiled, so avoid `??=` which Node.js 14 cannot parse.
+    self.nativeDate = self.nativeDate ?? new Date()
   } else if (first instanceof Date) {
     self.nativeDate = new Date(first.getTime())
   } else if (isString(first)) {
