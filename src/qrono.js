@@ -637,7 +637,9 @@ function plus(sign, ...args) {
   }
   const date = this.nativeDate()
   const utc = this[internal].localtime ? '' : 'UTC'
-  if (has(timeFields, 'year') || has(timeFields, 'month')) {
+  // Setting the date resolves the local time again, which could pick the other
+  // side of a DST overlap. Leave it alone unless the date changes.
+  if (timeFields.year || timeFields.month) {
     const year = this.year() + sign * (timeFields.year ?? 0)
     const month = this.month() + sign * (timeFields.month ?? 0)
     const endOfMonth = new Date(date.getTime())
@@ -653,10 +655,8 @@ function plus(sign, ...args) {
       date[`set${utc}FullYear`](year, month - 1)
     }
   }
-  if (has(timeFields, 'day')) {
-    date[`set${utc}Date`](
-      date[`get${utc}Date`]() + sign * (timeFields.day ?? 0)
-    )
+  if (timeFields.day) {
+    date[`set${utc}Date`](date[`get${utc}Date`]() + sign * timeFields.day)
   }
   for (const [key, nativeKey] of [
     ['hour', 'Hours'],

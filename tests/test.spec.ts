@@ -1287,3 +1287,16 @@ test('Years outside 0000–9999 use the expanded format', () => {
     expect(qrono(0, 1, 2).toString()).toMatch(/^0000-01-02T/)
   }
 })
+
+test('Daylight saving time — plus moves on from the second time of an OVERLAP', () => {
+  withTimeZone('America/New_York', () => {
+    const second = qrono({ localtime: true }, '2021-11-07T01:30:00-05:00')
+    expect(second.plus([0, 0, 0, 1]).toString()).toBe(
+      '2021-11-07T02:30:00.000-05:00'
+    )
+    expect(second.plus({ year: 0, month: 0, day: 0 }).isSame(second)).toBe(true)
+    expect(second.minus([0, 0, 0, 0, 1]).toString()).toBe(
+      '2021-11-07T01:29:00.000-05:00'
+    )
+  })
+})
