@@ -8,15 +8,19 @@ const hidden = ref(false)
 watch(
   () => route.path,
   () => {
-    hidden.value = false
+    setHidden(false)
   }
 )
 
 const isComparison = computed(() => route.path.includes('/comparison'))
 
+function setHidden(value) {
+  hidden.value = value
+  document.documentElement.classList.toggle('sidebar-hidden', value)
+}
+
 function toggle() {
-  hidden.value = !hidden.value
-  document.documentElement.classList.toggle('sidebar-hidden', hidden.value)
+  setHidden(!hidden.value)
 }
 </script>
 
