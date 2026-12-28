@@ -175,9 +175,9 @@ parse('2024-01-15', 'yyyy-MM-dd', new Date())
 ## DST gap/overlap handling
 
 When a local time string falls in a DST gap or overlap, each library must resolve the ambiguity differently.
-`Temporal` and Day.js default to the DST-active (later) offset in overlap cases, like JavaScript's `Date`.
-Luxon defaults to the standard (earlier) offset in overlap cases.
-Qrono defaults to `'compatible'` — gap times are forwarded to the later (DST) side, overlap times use the earlier (standard-time) side — and uniquely exposes all four resolution strategies via its `disambiguation` option, mirroring the [`Temporal` API](https://tc39.es/proposal-temporal/docs/).
+`Temporal` and Day.js default to the earlier (DST side) instant in overlap cases, like JavaScript's `Date`.
+Luxon defaults to the later (standard side) instant in overlap cases.
+Qrono defaults to `'compatible'` — gap times are forwarded to the later (DST) side, overlap times use the earlier (DST) side — and uniquely exposes all four resolution strategies via its `disambiguation` option, mirroring the [`Temporal` API](https://tc39.es/proposal-temporal/docs/).
 
 Europe/London DST is used here as an example.
 For `Temporal`, `timeZone` must be explicit in this example so `disambiguation` is resolved deterministically for Europe/London.
@@ -225,9 +225,9 @@ Temporal.ZonedDateTime.from(                // Temporal (reject)     throws Rang
 const input = '2019-10-27T01:30:00'
 
 qrono.context({ localtime: true }) // defaults localtime
-qrono(input)                                // Qrono    2019-10-27T01:30+00:00
-qrono({ disambiguation: 'earlier' }, input) // Qrono    2019-10-27T01:30+00:00
-qrono({ disambiguation: 'later' }, input)   // Qrono    2019-10-27T01:30+01:00
+qrono(input)                                // Qrono    2019-10-27T01:30+01:00
+qrono({ disambiguation: 'earlier' }, input) // Qrono    2019-10-27T01:30+01:00
+qrono({ disambiguation: 'later' }, input)   // Qrono    2019-10-27T01:30+00:00
 qrono({ disambiguation: 'reject' }, input)  // Qrono    throws RangeError
 dayjs(input)                                // Day.js   2019-10-27T01:30+01:00
 moment.tz(input, 'Europe/London')           // Moment   2019-10-27T01:30+01:00
@@ -237,11 +237,11 @@ Temporal.ZonedDateTime.from({               // Temporal (compatible) 2019-10-27T
   year: 2019, month: 10, day: 27, hour: 1, minute: 30,
   timeZone: 'Europe/London',
 })
-Temporal.ZonedDateTime.from(                // Temporal (earlier)    2019-10-27T01:30+00:00
+Temporal.ZonedDateTime.from(                // Temporal (earlier)    2019-10-27T01:30+01:00
   { year: 2019, month: 10, day: 27, hour: 1, minute: 30, timeZone: 'Europe/London' },
   { disambiguation: 'earlier' },
 )
-Temporal.ZonedDateTime.from(                // Temporal (later)      2019-10-27T01:30+01:00
+Temporal.ZonedDateTime.from(                // Temporal (later)      2019-10-27T01:30+00:00
   { year: 2019, month: 10, day: 27, hour: 1, minute: 30, timeZone: 'Europe/London' },
   { disambiguation: 'later' },
 )

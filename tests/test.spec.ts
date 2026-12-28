@@ -742,8 +742,10 @@ test('Daylight saving time — hasOffsetChangeInYear / isInDst', () => {
   expect(qrono('2018-11-04 01:00:00.000').isInDst()).toBe(true) // just after GAP: DST
 
   // isInDst around OVERLAP
-  expect(qrono('2019-02-16 23:59:59.999').isInDst()).toBe(true) // just before: DST side (disambiguation='later')
+  expect(qrono('2019-02-16 23:59:59.999').isInDst()).toBe(false) // second pass: standard time (disambiguation='later')
   expect(qrono('2019-02-17 00:00:00.000').isInDst()).toBe(false) // next day: standard time
+  qrono.context({ disambiguation: 'earlier' })
+  expect(qrono('2019-02-16 23:59:59.999').isInDst()).toBe(true) // first pass: DST
 })
 
 test('Daylight saving time — hasOffsetChangeInDay', () => {
@@ -781,7 +783,7 @@ test('Daylight saving time — minutesInDay', () => {
   expect(qrono('2019-02-16 23:59:59.999').minutesInDay()).toBe(1500) // OVERLAP day end
   expect(qrono('2019-02-17 00:00:00.000').minutesInDay()).toBe(1440) // day after
 
-  // disambiguation does not affect minutesInDay (always uses 'later' internally)
+  // disambiguation does not affect minutesInDay (always uses 'compatible' internally)
   qrono.context({ disambiguation: 'later' })
   expect(qrono('2018-11-04 01:00:00.000').minutesInDay()).toBe(1380)
   expect(qrono('2019-02-16 23:59:59.999').minutesInDay()).toBe(1500)
@@ -798,8 +800,8 @@ test('Daylight saving time — toString / offset (GAP and OVERLAP)', () => {
   //   later/compatible → forwarded to the DST side (-02:00)
   //   earlier → mapped to the standard side (-03:00)
   // OVERLAP: local 2019-02-16 23:00–23:59 occurs twice.
-  //   later/compatible → the DST side (-02:00) is preferred
-  //   earlier → the standard side (-03:00) is preferred
+  //   earlier/compatible → the first pass, on the DST side (-02:00)
+  //   later → the second pass, on the standard side (-03:00)
   const cases: ['later' | 'earlier' | 'compatible', string, string][] = [
     // disambiguation, input, expected
     ['later', '2018-11-03 23:59:59.999', '2018-11-03T23:59:59.999-03:00'],
@@ -814,12 +816,13 @@ test('Daylight saving time — toString / offset (GAP and OVERLAP)', () => {
     ['earlier', '2018-11-04 00:00:00.000', '2018-11-03T23:00:00.000-03:00'],
     ['earlier', '2018-11-04 00:30:00.000', '2018-11-03T23:30:00.000-03:00'],
     ['earlier', '2018-11-04 01:00:00.000', '2018-11-04T01:00:00.000-02:00'],
-    ['later', '2019-02-16 23:00:00.000', '2019-02-16T23:00:00.000-02:00'],
-    ['later', '2019-02-16 23:30:00.000', '2019-02-16T23:30:00.000-02:00'],
-    ['later', '2019-02-16 23:59:59.999', '2019-02-16T23:59:59.999-02:00'],
+    ['later', '2019-02-16 23:00:00.000', '2019-02-16T23:00:00.000-03:00'],
+    ['later', '2019-02-16 23:30:00.000', '2019-02-16T23:30:00.000-03:00'],
+    ['later', '2019-02-16 23:59:59.999', '2019-02-16T23:59:59.999-03:00'],
     ['later', '2019-02-17 00:00:00.000', '2019-02-17T00:00:00.000-03:00'],
-    ['earlier', '2019-02-16 23:30:00.000', '2019-02-16T23:30:00.000-03:00'],
-    ['earlier', '2019-02-16 23:59:59.999', '2019-02-16T23:59:59.999-03:00'],
+    ['earlier', '2019-02-16 23:00:00.000', '2019-02-16T23:00:00.000-02:00'],
+    ['earlier', '2019-02-16 23:30:00.000', '2019-02-16T23:30:00.000-02:00'],
+    ['earlier', '2019-02-16 23:59:59.999', '2019-02-16T23:59:59.999-02:00'],
     ['earlier', '2019-02-17 00:00:00.000', '2019-02-17T00:00:00.000-03:00'],
     ['compatible', '2019-02-16 23:00:00.000', '2019-02-16T23:00:00.000-02:00'],
     ['compatible', '2019-02-16 23:30:00.000', '2019-02-16T23:30:00.000-02:00'],
@@ -871,16 +874,16 @@ test('Daylight saving time — offset()', () => {
   expect(qrono('2018-11-03 23:59:59.999').offset()).toBe(-180)
   // inside GAP (disambiguation='later' → DST): UTC-2 → offset = -120
   expect(qrono('2018-11-04 00:30:00.000').offset()).toBe(-120)
-  // inside OVERLAP (disambiguation='later' → DST): UTC-2 → offset = -120
-  expect(qrono('2019-02-16 23:30:00.000').offset()).toBe(-120)
+  // inside OVERLAP (disambiguation='later' → standard): UTC-3 → offset = -180
+  expect(qrono('2019-02-16 23:30:00.000').offset()).toBe(-180)
   // after OVERLAP: standard time UTC-3 → offset = -180
   expect(qrono('2019-02-17 00:00:00.000').offset()).toBe(-180)
 
   qrono.context({ disambiguation: 'earlier' })
   // inside GAP (disambiguation='earlier' → standard): UTC-3 → offset = -180
   expect(qrono('2018-11-04 00:30:00.000').offset()).toBe(-180)
-  // inside OVERLAP (disambiguation='earlier' → standard): UTC-3 → offset = -180
-  expect(qrono('2019-02-16 23:30:00.000').offset()).toBe(-180)
+  // inside OVERLAP (disambiguation='earlier' → DST): UTC-2 → offset = -120
+  expect(qrono('2019-02-16 23:30:00.000').offset()).toBe(-120)
 })
 
 // ---------------------------------------------------------------------------
@@ -963,6 +966,23 @@ test('Daylight saving time — a date without a time starts the day', () => {
   )
 })
 
+test('Offset change of a whole day is not an OVERLAP', () => {
+  // Pacific/Apia skipped 2011-12-30 (-10:00 → +14:00). The day before occurs once.
+  withTimeZone('Pacific/Apia', () => {
+    for (const disambiguation of [
+      'compatible',
+      'earlier',
+      'later',
+      'reject',
+    ] as const) {
+      qrono.context({ localtime: true, disambiguation })
+      expect(qrono('2011-12-29 21:20').toString()).toBe(
+        '2011-12-29T21:20:00.000-10:00'
+      )
+    }
+  })
+})
+
 test('Daylight saving time — startOfHour in GAP', () => {
   qrono.context({ localtime: true, disambiguation: 'later' })
 
@@ -972,13 +992,13 @@ test('Daylight saving time — startOfHour in GAP', () => {
 })
 
 test('Daylight saving time — startOfHour in OVERLAP', () => {
-  qrono.context({ localtime: true, disambiguation: 'later' })
+  qrono.context({ localtime: true, disambiguation: 'earlier' })
 
   // startOfHour at 23:30 on DST side of OVERLAP
   const startHourOverlapDst = qrono('2019-02-16 23:30:00.000').startOfHour()
   expect(startHourOverlapDst.toString()).toBe('2019-02-16T23:00:00.000-02:00')
 
-  qrono.context({ disambiguation: 'earlier' })
+  qrono.context({ disambiguation: 'later' })
   // startOfHour at 23:30 on standard side of OVERLAP
   const startHourOverlapStd = qrono('2019-02-16 23:30:00.000').startOfHour()
   expect(startHourOverlapStd.toString()).toBe('2019-02-16T23:00:00.000-03:00')
@@ -1095,6 +1115,8 @@ test('Daylight saving time — plus/minus crossing DST boundary (wall clock)', (
   const crossGap = qrono('2018-11-03 23:30:00.000').plus({ hour: 1 })
   expect(crossGap.toString()).toBe('2018-11-04T01:30:00.000-02:00')
 
+  qrono.context({ disambiguation: 'earlier' })
+
   // +1h just inside OVERLAP (DST side) crosses back to standard time
   // 23:30-02:00 + 1h = 23:30-03:00 (same local clock time, different offset)
   const crossOverlap = qrono('2019-02-16 23:30:00.000').plus({ hour: 1 })
@@ -1148,14 +1170,14 @@ test('Daylight saving time — field setter result lands in GAP', () => {
 })
 
 test('Daylight saving time — field setter result lands in OVERLAP', () => {
-  qrono.context({ localtime: true, disambiguation: 'later' })
+  qrono.context({ localtime: true, disambiguation: 'earlier' })
 
-  // Setting hour(23).minute(30) on OVERLAP day → DST side (-02:00)
+  // disambiguation='earlier' → DST side (-02:00)
   const atOverlapDst = qrono('2019-02-16 12:00:00.000').hour(23).minute(30)
   expect(atOverlapDst.toString()).toBe('2019-02-16T23:30:00.000-02:00')
 
-  qrono.context({ disambiguation: 'earlier' })
-  // disambiguation='earlier' → standard side (-03:00)
+  qrono.context({ disambiguation: 'later' })
+  // disambiguation='later' → standard side (-03:00)
   const atOverlapStd = qrono('2019-02-16 12:00:00.000').hour(23).minute(30)
   expect(atOverlapStd.toString()).toBe('2019-02-16T23:30:00.000-03:00')
 })
@@ -1469,6 +1491,30 @@ test('Years outside 0000–9999 use the expanded format', () => {
     expect(qrono(9999, 1, 2).toString()).toMatch(/^9999-01-02T/)
     expect(qrono(0, 1, 2).toString()).toMatch(/^0000-01-02T/)
   }
+})
+
+test('Daylight saving time — values that overflow are not a GAP', () => {
+  withTimeZone('America/New_York', () => {
+    for (const disambiguation of ['earlier', 'later', 'reject'] as const) {
+      const time = qrono(
+        { localtime: true, disambiguation },
+        '2021-03-14 10:00'
+      )
+      expect(time.minute(90).toString()).toBe('2021-03-14T11:30:00.000-04:00')
+    }
+  })
+})
+
+test('Daylight saving time — reject tells the time and the reason', () => {
+  withTimeZone('America/New_York', () => {
+    qrono.context({ localtime: true, disambiguation: 'reject' })
+    expect(() => qrono('2021-03-14 02:30')).toThrow(
+      'Requested local time 2021-03-14T02:30:00.000 does not exist.'
+    )
+    expect(() => qrono('2021-11-07 01:30')).toThrow(
+      'Requested local time 2021-11-07T01:30:00.000 is ambiguous.'
+    )
+  })
 })
 
 test('Daylight saving time — plus moves on from the second time of an OVERLAP', () => {

@@ -247,9 +247,9 @@ declare namespace qrono {
    * The four disambiguation options for resolving ambiguous local times,
    * mirroring the Temporal API.
    *
-   * - `'compatible'`: Gap → later (JS native forward-shift). Overlap → earlier (standard-time side).
-   * - `'earlier'`:    Gap or overlap → the earlier (standard-time / pre-transition) instant.
-   * - `'later'`:      Gap or overlap → the later (DST side / post-transition) instant.
+   * - `'compatible'`: Gap → later (JS native forward-shift). Overlap → earlier (DST side).
+   * - `'earlier'`:    The earlier instant. Gap → standard-time side. Overlap → DST side.
+   * - `'later'`:      The later instant. Gap → DST side. Overlap → standard-time side.
    * - `'reject'`:     Throws `RangeError` if the time falls in a gap or overlap.
    *
    * A date without a time always means the start of that day, whichever option is set.

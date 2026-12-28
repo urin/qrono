@@ -224,30 +224,35 @@ function set(values) {
   prevDay.setDate(newDate.getDate() - 1)
   const adjust = nextDay.getTimezoneOffset() - prevDay.getTimezoneOffset()
   // No DST transition nearby — nothing to resolve.
-  if (disambig === 'compatible' || adjust === 0) {
+  if (disambig === 'compatible' || adjust === 0 || !isValidDate(newDate)) {
     this.nativeDate = newDate
     return this
   }
   // Detect whether the constructed Date landed in a DST gap (missing time).
   // In a gap, JavaScript silently shifts the time forward.
+  // UTC has no gap, so it tells which fields the requested values stand for,
+  // even if they overflow (e.g. 90 minutes).
+  const expected = new Date(0)
+  expected.setUTCFullYear(requested.year, requested.month, requested.day)
+  expected.setUTCHours(
+    requested.hour,
+    requested.minute,
+    requested.second,
+    requested.millisecond
+  )
   const isGap =
-    requested.year * 1e8 +
-      requested.month * 1e6 +
-      requested.day * 1e4 +
-      requested.hour * 1e2 +
-      requested.minute <
-    newDate.getFullYear() * 1e8 +
-      newDate.getMonth() * 1e6 +
-      newDate.getDate() * 1e4 +
-      newDate.getHours() * 1e2 +
-      newDate.getMinutes()
-  // Compute the standard-time candidate.
+    expected.getUTCDate() !== newDate.getDate() ||
+    expected.getUTCHours() !== newDate.getHours() ||
+    expected.getUTCMinutes() !== newDate.getMinutes()
+  // Compute the candidate on the other side of the transition: the earlier
+  // instant in a gap, the later one in an overlap.
   // Verify the candidate actually preserves the original local fields.
   // If it doesn't, the time isn't truly in an overlap.
   const adjustedUTC = new Date(
     new Date(numeric).setUTCMinutes(newDate.getUTCMinutes() + adjust)
   )
   const isOverlap =
+    adjustedUTC.getDate() === newDate.getDate() &&
     adjustedUTC.getHours() === newDate.getHours() &&
     adjustedUTC.getMinutes() === newDate.getMinutes()
   if (!isGap && !isOverlap) {
@@ -255,9 +260,14 @@ function set(values) {
     return this
   }
   if (disambig === 'reject') {
-    throw new RangeError(`Requested local time ${requested} is ambiguous.`)
+    const time = expected.toISOString().slice(0, -1)
+    throw new RangeError(
+      `Requested local time ${time} ${isGap ? 'does not exist' : 'is ambiguous'}.`
+    )
   }
-  this.nativeDate = disambig === 'later' ? newDate : adjustedUTC
+  // JavaScript picks the later instant in a gap and the earlier one in an overlap.
+  this.nativeDate =
+    disambig === (isOverlap ? 'earlier' : 'later') ? newDate : adjustedUTC
   return this
 }
 

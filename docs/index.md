@@ -87,9 +87,9 @@ const now = qrono().toString() // '2027-01-23T12:34:56:789Z'
 // DST overlap (occurs twice) of Europe/London
 qrono.context({ localtime: true })
 const t = '2019-10-27T01:30:00'
-qrono(t) // 01:30 +00:00 Same as JavaScript's `Date`
-qrono({ disambiguation: 'earlier' }, t) // 01:30 +00:00
-qrono({ disambiguation: 'later' }, t)   // 01:30 +01:00
+qrono(t) // 01:30 +01:00 Same as JavaScript's `Date`
+qrono({ disambiguation: 'earlier' }, t) // 01:30 +01:00
+qrono({ disambiguation: 'later' }, t)   // 01:30 +00:00
 qrono({ disambiguation: 'reject' }, t)  // throws RangeError
 
 now.plus(0, 1, 10) // +1 month, +10 days
